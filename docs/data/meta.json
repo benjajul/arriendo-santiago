@@ -1,32 +1,14 @@
 {
-  "updated_at": "2026-12-07T04:51:53+00:00",
-  "uf": 41481.24,
-  "total": 5786,
-  "active": 5786,
+  "updated_at": "2026-12-07T23:03:22+00:00",
+  "uf": 41488.14,
+  "total": 5845,
+  "active": 5765,
   "sources": {
-    "portalinmobiliario": {
-      "ok": true,
-      "label": "Portal Inmobiliario",
-      "listings": 48,
-      "with_detail": 48,
-      "requests": 89,
-      "errors": 0,
-      "blocked": 0
-    },
-    "yapo": {
-      "ok": false,
-      "label": "Yapo",
-      "listings": 0,
-      "with_detail": 0,
-      "requests": 3,
-      "errors": 0,
-      "blocked": 3
-    },
     "chilepropiedades": {
       "ok": true,
       "label": "Chilepropiedades",
-      "listings": 5738,
-      "with_detail": 878,
+      "listings": 5717,
+      "with_detail": 1713,
       "requests": 1436,
       "errors": 0,
       "blocked": 0
