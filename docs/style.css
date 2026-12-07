@@ -187,6 +187,7 @@ details.more[open] { gap: 12px; }
 
 /* mapa */
 .map { margin-top: 18px; height: calc(100vh - var(--topbar) - 150px); height: calc(100dvh - var(--topbar) - 150px); min-height: 380px; border-radius: var(--radius); border: 1px solid var(--line); z-index: 0; }
+.basemap { filter: grayscale(1) brightness(1.04) contrast(.9); }
 .leaflet-popup-content { margin: 12px 14px; font-family: inherit; font-size: .88rem; line-height: 1.4; }
 .leaflet-popup-content .btn { height: 34px; margin-top: 8px; width: 100%; color: #fff; }
 

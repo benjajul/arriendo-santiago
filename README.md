@@ -97,13 +97,23 @@ En la página, la opción "Incluir avisos que no informan el dato" decide qué h
 - Solo se publican datos del inmueble y el **link al aviso original**. Las fotos se enlazan, no se copian, y no se guardan teléfonos ni correos.
 - Revisa los términos de uso de cada portal antes de publicar el sitio. Si el sitio es público, conviene una nota de "fuentes" y retirar un portal si lo pide.
 
-### 1.5 Riesgo principal: bloqueo desde GitHub Actions
-Los runners de GitHub usan IPs de datacenter, y algunos portales (sobre todo los que
-están detrás de Cloudflare o de la plataforma de ML) las bloquean o muestran un captcha.
-Plan B, en orden:
-1. Bajar el volumen (menos páginas) y subir el delay.
-2. Usar Playwright (navegador real) solo para la fuente que lo necesite.
-3. Correr el scraping desde **tu computador** (tarea programada local) y hacer `git push` de `docs/data/`. GitHub Pages sigue igual.
+### 1.5 Dónde corre cada portal (bloqueos comprobados)
+
+La primera corrida en GitHub Actions (7 dic. 2026) mostró lo siguiente:
+
+| Portal | Desde GitHub Actions | Desde un computador en Chile |
+|---|---|---|
+| Chilepropiedades | ✅ funciona | ✅ |
+| Portal Inmobiliario | ⛔ entrega páginas sin avisos (bloquea servidores) | ✅ 48 avisos por página |
+| Yapo | ⛔ responde 403 | ✅ |
+
+Por eso el trabajo quedó repartido así:
+- **GitHub Actions** (lunes 05:17): Chilepropiedades, más la publicación de la página.
+- **Tu computador** (`actualizar_datos.bat`): Portal Inmobiliario y Yapo.
+  - Baja la última versión del repo, lee los portales, sube los datos y GitHub publica solo.
+  - `programar_semanal.bat` lo deja programado los lunes a las 09:00, con el registro en `ultima_actualizacion.log`.
+  - El computador debe estar encendido y con la sesión iniciada a esa hora.
+- **Datos separados:** cada corrida solo actualiza los portales que leyó y no toca los avisos de los demás.
 
 ---
 
@@ -129,6 +139,8 @@ tests/               reglas de texto, metro y parsers de cada portal (HTML real 
 .github/workflows/scrape.yml   scraping semanal
 .github/workflows/deploy.yml   publicación en GitHub Pages
 ver_pagina.bat                 ver la página en tu computador
+actualizar_datos.bat           lee Portal Inmobiliario y Yapo desde tu computador y publica
+programar_semanal.bat          programa lo anterior los lunes a las 09:00
 ```
 
 ## 3. Puesta en marcha

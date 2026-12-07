@@ -54,6 +54,9 @@ jobs:
           SAVE_HTML_DIR: ${{ inputs.snapshot && 'snapshots' || '' }}
         run: |
           ARGS=""
+          # Portal Inmobiliario y Yapo bloquean a los servidores de GitHub: esos se leen desde
+          # tu computador con actualizar_datos.bat. Aquí, la corrida programada lee Chilepropiedades.
+          if [ "${{ github.event_name }}" = "schedule" ]; then ARGS="--sources chilepropiedades"; fi
           if [ -n "${{ inputs.sources }}" ]; then ARGS="$ARGS --sources ${{ inputs.sources }}"; fi
           if [ -n "${{ inputs.max_pages }}" ]; then ARGS="$ARGS --max-pages ${{ inputs.max_pages }}"; fi
           if [ -n "${{ inputs.max_details }}" ]; then ARGS="$ARGS --max-details ${{ inputs.max_details }}"; fi

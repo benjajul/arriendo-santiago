@@ -138,6 +138,9 @@ def main(argv=None):
         # solo se dan de baja avisos si la fuente respondió completa (no si la cortaron a mitad)
         if ok and len(items) >= 0.6 * prev_active:
             ok_sources.add(name)
+        if not ok:
+            log.warning("[%s] el portal no entregó avisos: probablemente bloquea esta conexión "
+                        "(pasa con los servidores de GitHub; corre actualizar_datos.bat en tu computador)", name)
         report[name] = {"ok": ok, "label": src.label, "listings": len(items),
                         "with_detail": sum(1 for it in items if it.detail_fetched or it.key in known),
                         **{k: client.stats[k] - before[k] for k in client.stats}}

@@ -7,7 +7,7 @@ if exist "_nuevo_workflow" (
   rmdir "_nuevo_workflow"
 )
 git add -A
-git commit -m "Scrapers reales: Portal Inmobiliario, Yapo y Chilepropiedades"
+git commit -m "Actualizacion del proyecto"
 git pull --rebase --autostash
 git push
 echo.

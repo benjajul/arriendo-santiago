@@ -469,9 +469,10 @@ function renderMap() {
   if (typeof L === "undefined") { $("#map").innerHTML = '<div class="empty-state"><h2>El mapa no cargó</h2><p>Revisa tu conexión y recarga la página.</p></div>'; return; }
   if (!map) {
     map = L.map("map", { scrollWheelZoom: true }).setView([-33.44, -70.62], 12);
-    L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png", {
-      attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · © <a href="https://carto.com/attributions">CARTO</a>',
-      subdomains: "abcd", maxZoom: 19,
+    // Mapa base de OpenStreetMap (sin clave). Se muestra en gris para que resalten las líneas de metro.
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      attribution: '© <a href="https://www.openstreetmap.org/copyright">colaboradores de OpenStreetMap</a>',
+      maxZoom: 19, className: "basemap",
     }).addTo(map);
     stationLayer = L.layerGroup().addTo(map);
     markerLayer = L.layerGroup().addTo(map);
