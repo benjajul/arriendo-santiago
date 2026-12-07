@@ -58,6 +58,7 @@ class Listing:
     gym: Optional[bool] = None
     near_metro: Optional[str] = None     # nombre de la estación si se menciona
     publisher: Optional[str] = None      # corredora / particular
+    project_units: Optional[int] = None  # edificios multifamily: unidades disponibles ("Desde $...")
     published_at: Optional[str] = None
     images: list[str] = field(default_factory=list)
     description: str = ""
@@ -66,6 +67,7 @@ class Listing:
     first_seen: Optional[str] = None
     last_seen: Optional[str] = None
     active: bool = True
+    detail_fetched: bool = False         # ya se leyó la ficha completa del aviso
     fingerprint: Optional[str] = None    # para detectar el mismo depto en 2 portales
 
     @property
@@ -90,7 +92,4 @@ class Listing:
     def to_dict(self) -> dict:
         d = asdict(self)
         d["key"] = self.key
-        if len(d["description"]) > 1500:
-            d["description"] = d["description"][:1500] + "…"
-        d["images"] = d["images"][:5]
         return d

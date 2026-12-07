@@ -14,6 +14,10 @@ on:
         description: "Máx. páginas de resultados por fuente (vacío = por defecto)"
         required: false
         default: ""
+      max_details:
+        description: "Máx. fichas completas por fuente (vacío = por defecto; 0 = solo listados)"
+        required: false
+        default: ""
       snapshot:
         description: "Guardar HTML crudo como artefacto (para calibrar selectores)"
         type: boolean
@@ -31,7 +35,7 @@ concurrency:
 jobs:
   scrape:
     runs-on: ubuntu-latest
-    timeout-minutes: 300
+    timeout-minutes: 350
     steps:
       - uses: actions/checkout@v4
 
@@ -52,6 +56,7 @@ jobs:
           ARGS=""
           if [ -n "${{ inputs.sources }}" ]; then ARGS="$ARGS --sources ${{ inputs.sources }}"; fi
           if [ -n "${{ inputs.max_pages }}" ]; then ARGS="$ARGS --max-pages ${{ inputs.max_pages }}"; fi
+          if [ -n "${{ inputs.max_details }}" ]; then ARGS="$ARGS --max-details ${{ inputs.max_details }}"; fi
           if [ "${{ inputs.snapshot }}" = "true" ]; then ARGS="$ARGS --max-pages 2 --max-details 3"; fi
           python -m scraper.run $ARGS
 
@@ -73,6 +78,7 @@ jobs:
             echo "Sin cambios"
           else
             git commit -m "datos: actualización $(date -u +%F)"
+            git pull --rebase --autostash
             git push
           fi
 

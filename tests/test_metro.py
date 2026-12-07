@@ -31,7 +31,7 @@ def test_nearest_and_annotate():
     assert items[0]["metro_station"] == "Santa Lucía" and 150 < items[0]["metro_dist_m"] < 250
     assert items[1]["metro_station"] == "Universidad Católica" and items[1]["metro_dist_m"] is None
     assert items[1]["metro_source"] == "texto"
-    assert items[2]["metro_station"] is None
+    assert items[2].get("metro_station") is None
 
 
 def test_haversine():

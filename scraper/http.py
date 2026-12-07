@@ -58,8 +58,18 @@ class PoliteClient:
         return self._robots[base].can_fetch(USER_AGENT, url)
 
     # -------------------------------------------------------------- get
-    def _wait(self):
+    def crawl_delay(self, url: str) -> float:
+        """Crawl-delay que pide el sitio en su robots.txt (0 si no pide)."""
+        host = urlparse(url)
+        rp = self._robots.get(f"{host.scheme}://{host.netloc}")
+        try:
+            return float(rp.crawl_delay(USER_AGENT) or 0) if rp else 0.0
+        except (TypeError, ValueError):
+            return 0.0
+
+    def _wait(self, url: str = ""):
         delay = random.uniform(self.min_delay, self.max_delay)
+        delay = max(delay, self.crawl_delay(url) + 0.5) if url else delay
         elapsed = time.monotonic() - self._last
         if elapsed < delay:
             time.sleep(delay - elapsed)
@@ -70,7 +80,7 @@ class PoliteClient:
             log.warning("robots.txt no permite %s", url)
             return None
         for attempt in range(1, retries + 1):
-            self._wait()
+            self._wait(url)
             self.stats["requests"] += 1
             try:
                 r = self.client.get(url, **kw)

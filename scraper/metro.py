@@ -188,7 +188,6 @@ def annotate(items: list[dict], metro: dict) -> None:
     if not stations:
         return
     for d in items:
-        d["metro_station"] = d["metro_lines"] = d["metro_dist_m"] = d["metro_source"] = None
         if d.get("lat") is not None and d.get("lon") is not None:
             s, dist = nearest(d["lat"], d["lon"], stations)
             d.update(metro_station=s["name"], metro_lines=s["lines"],
@@ -196,7 +195,8 @@ def annotate(items: list[dict], metro: dict) -> None:
         else:
             s = match_name(d.get("near_metro"), stations)
             if s:  # distancia desconocida: solo sabemos que el aviso dice estar cerca
-                d.update(metro_station=s["name"], metro_lines=s["lines"], metro_source="texto")
+                d.update(metro_station=s["name"], metro_lines=s["lines"], metro_dist_m=None, metro_source="texto")
+            # si no hay mención nueva, se conserva la estación detectada en una corrida anterior
 
 
 if __name__ == "__main__":

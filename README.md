@@ -21,17 +21,29 @@ GitHub Actions (lunes 05:17)          GitHub Pages (docs/)
 
 ## 1. Estrategia
 
-### 1.1 Fuentes (por orden de prioridad)
+### 1.1 Fuentes
 
-| # | Portal | Por qué | Cómo se lee | Estado |
-|---|---|---|---|---|
-| 1 | **Portal Inmobiliario** (Mercado Libre) | El más grande; ficha técnica estructurada y casi siempre con mapa | HTML público. La API de ML (`/sites/MLC/search`) ahora exige token OAuth | Borrador, falta calibrar |
-| 2 | **Yapo.cl** | ~13.000 deptos en arriendo en la RM; muchos particulares | HTML público, paginación `region-metropolitana.N` | Borrador, falta calibrar |
-| 3 | **TocToc** | Corredoras; buena ficha | Por evaluar (posible API interna JSON) | Pendiente |
-| 4 | **Chilepropiedades / iCasas / Propiedades Emol** | Cobertura extra | HTML | Pendiente |
-| 5 | **Operadores multifamily** (Assetplan, Houm…) | Muchos edificios completos en arriendo | Ya publican en PI y Yapo, así que se cubren vía duplicados | — |
+Revisé el `robots.txt` y el HTML real de cada portal (diciembre 2026). Solo se leen las páginas que el portal permite.
 
-Facebook Marketplace y grupos quedan **fuera**: exigen login y sus términos prohíben el scraping.
+| Portal | Avisos en la RM | Qué se lee | Estado |
+|---|---|---|---|
+| **Portal Inmobiliario** | ~17.000 | Listados por comuna (`/arriendo/departamento/<comuna>-metropolitana`, paginación `_Desde_`) y fichas `…-_JM`, que es lo que su robots.txt permite. Tiene un máximo de 42 páginas por búsqueda, por eso se busca comuna por comuna. | ✅ activo |
+| **Yapo** | ~12.000 | Listado `region-metropolitana.N` (20 por página) y fichas. | ✅ activo |
+| **Chilepropiedades** | ~5.700 | Listado `/propiedades/arriendo-mensual/departamento/…/N` y fichas. Respeta su `Crawl-delay: 2`. | ✅ activo |
+| TocToc | — | Su robots.txt bloquea `/propiedades/arriendo/` y `/resultados/`. | ⛔ no se lee |
+| Economicos.cl / Propiedades Emol | — | Su robots.txt bloquea a los bots de IA. | ⛔ no se lee |
+| Goplaceit, iCasas | — | Agregan avisos de los mismos portales. | — |
+| Assetplan y otros operadores | — | Publican en Portal Inmobiliario y Yapo. | — |
+
+Facebook Marketplace y los grupos quedan **fuera**: exigen login y sus términos prohíben el scraping.
+
+**Cómo se reparte el trabajo en cada corrida:**
+- **Listados completos:** precio, dormitorios, baños, m², comuna, foto y **link original** de todos los avisos.
+- **Fichas:** coordenadas, piso, terraza, lavadora, calefacción, etc.
+  - Se leen solo para avisos que aún no tienen ficha.
+  - Hay un tiempo máximo por portal (70, 45 y 40 min).
+  - La primera semana se completa una parte y las siguientes van completando el resto.
+- Una corrida completa dura unas 4 horas. GitHub permite hasta 6.
 
 ### 1.2 Cómo se extrae cada dato
 
@@ -108,11 +120,12 @@ scraper/
     base.py          Source + parser genérico (JSON-LD, ficha, texto)
     portalinmobiliario.py
     yapo.py
+    chilepropiedades.py
   run.py             orquesta, fusiona con la corrida anterior, escribe docs/data
 docs/                ← lo que se publica en GitHub Pages
   index.html, app.js, style.css, favicon.svg
   data/listings.json, data/meta.json, data/metro.json
-tests/test_extract.py
+tests/               reglas de texto, metro y parsers de cada portal (HTML real recortado)
 .github/workflows/scrape.yml   scraping semanal
 .github/workflows/deploy.yml   publicación en GitHub Pages
 ver_pagina.bat                 ver la página en tu computador
@@ -157,7 +170,7 @@ python -m pytest -q
 set SAVE_HTML_DIR=snapshots && python -m scraper.run --sources yapo --max-pages 2 --max-details 10
 ```
 
-> `docs/data/listings.json` trae **6 avisos de EJEMPLO** (con links a example.com) para ver la página. La primera corrida real los reemplaza.
+> Antes de la primera corrida, `docs/data/listings.json` está vacío y la página muestra "Los avisos se están reuniendo".
 
 ## 3b. La página
 
@@ -172,10 +185,9 @@ Está hecha con HTML, CSS y JavaScript sin frameworks ni compilación: `docs/ind
 
 ## 4. Hoja de ruta
 
-- [x] **v0** Esqueleto: esquema, extracción por texto (41 pruebas), parser genérico, PI + Yapo en borrador, workflow semanal y página con filtros y mapa.
+- [x] **v0** Esqueleto: esquema, extracción por texto (47 pruebas), parser genérico, PI + Yapo en borrador, workflow semanal y página con filtros y mapa.
 - [x] **v0.3** Página final: diseño responsivo, filtros como hoja en móvil, chips de filtros activos, links compartibles, publicación automática con GitHub Actions.
-- [ ] **v1** Calibrar PI y Yapo con HTML real (snapshots → fixtures → tests por portal).
-- [ ] **v1.1** Agregar TocToc, Chilepropiedades e iCasas.
+- [x] **v1** Scrapers ajustados al HTML real de Portal Inmobiliario, Yapo y Chilepropiedades, con pruebas.
 - [ ] **v2** Geocodificar avisos sin coordenadas, reutilizando `geocodificador-chile` (limpieza de direcciones, Nominatim/Photon con caché SQLite y validación por comuna). La caché se guarda en el repo para no repetir consultas.
 - [x] **v0.2** Distancia a estaciones de Metro (OSM), filtros por distancia, línea y estación, y selección de varias comunas.
 - [ ] **v3** Alertas: comparar con la semana anterior y avisar de nuevos avisos que calcen con una búsqueda guardada (issue de GitHub o correo).

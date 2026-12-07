@@ -1,12 +1,16 @@
 """Clase base de una fuente + parser genérico de páginas de detalle.
 
 Estrategia en dos pasos para cada portal:
-  1. Páginas de resultados  -> lista de URLs de avisos (y datos parciales si los hay).
-  2. Página de cada aviso   -> ficha completa.
+  1. Páginas de resultados  -> todos los avisos con los datos de su tarjeta
+     (precio, dormitorios, comuna, foto y, sobre todo, el link original).
+  2. Página de cada aviso   -> ficha completa (coordenadas, equipamiento...).
+     Solo para avisos que no tienen ficha de una corrida anterior, dentro de
+     un tiempo máximo por corrida. Así la primera corrida llena una parte y las
+     siguientes completan el resto sin recargar los portales.
 
 El parser de detalle es genérico y se apoya, en este orden, en:
   a) JSON-LD (schema.org) y metadatos OpenGraph,
-  b) tablas de "ficha técnica" (th/td, dt/dd, "Etiqueta: valor"),
+  b) tablas de "ficha técnica" (th/td, dt/dd, "Etiqueta: valor", PropertyValue),
   c) reglas sobre el texto libre (scraper.extract.enrich).
 Cada fuente puede sobreescribir lo que necesite.
 """
@@ -16,6 +20,7 @@ import json
 import logging
 import os
 import re
+import time
 from pathlib import Path
 from typing import Iterable, Iterator, Optional
 from urllib.parse import urljoin
@@ -29,25 +34,26 @@ from ..normalize import comuna_from_text, parse_number, parse_price, to_clp
 
 log = logging.getLogger(__name__)
 
-# Etiquetas de ficha técnica -> campo del Listing (claves ya normalizadas con extract.norm)
+# Etiquetas de ficha técnica -> campo del Listing (claves normalizadas con extract.norm)
 SPEC_MAP = {
     "dormitorios": "bedrooms", "habitaciones": "bedrooms",
     "banos": "bathrooms",
-    "superficie util": "area_useful_m2", "m2 utiles": "area_useful_m2", "superficie construida": "area_useful_m2",
+    "superficie util": "area_useful_m2", "m2 utiles": "area_useful_m2",
+    "superficie construida": "area_useful_m2", "area construida": "area_useful_m2",
     "superficie total": "area_total_m2", "m2 totales": "area_total_m2",
     "numero de piso de la unidad": "floor", "piso": "floor", "piso de la unidad": "floor",
-    "estacionamientos": "parking",
+    "estacionamientos": "parking", "estacionamiento": "parking",
     "bodegas": "storage", "bodega": "storage",
     "orientacion": "orientation",
     "admite mascotas": "pets_allowed", "mascotas": "pets_allowed", "acepta mascotas": "pets_allowed",
     "amoblado": "furnished", "amueblado": "furnished",
     "gastos comunes": "common_expenses_clp", "gasto comun": "common_expenses_clp",
-    "terraza": "terrace", "balcon": "terrace",
+    "terraza": "terrace", "balcon": "terrace", "superficie de terraza": "terrace",
     "calefaccion": "heating", "tipo de calefaccion": "heating",
-    "conexion para lavarropas": "washer_connection", "conexion lavadora": "washer_connection",
-    "logia": "washer_connection",
+    "con conexion para lavarropas": "washer_connection", "conexion para lavarropas": "washer_connection",
+    "conexion lavadora": "washer_connection", "con logia": "washer_connection", "logia": "washer_connection",
     "refrigerador": "fridge",
-    "tipo de cocina": "kitchen_type", "cocina": "kitchen_type",
+    "tipo de cocina": "kitchen_type",
     "ascensor": "elevator", "piscina": "pool", "gimnasio": "gym",
     "tipo de inmueble": "property_type", "tipo de propiedad": "property_type",
 }
@@ -55,18 +61,24 @@ INT_FIELDS = {"bedrooms", "bathrooms", "floor", "parking"}
 FLOAT_FIELDS = {"area_useful_m2", "area_total_m2"}
 BOOL_FIELDS = {"storage", "pets_allowed", "furnished", "terrace", "washer_connection",
                "fridge", "elevator", "pool", "gym"}
+ORIENTATION_ABBR = {
+    "n": "norte", "s": "sur", "o": "oriente", "p": "poniente", "e": "oriente",
+    "no": "nororiente", "ne": "nororiente", "np": "norponiente",
+    "so": "suroriente", "se": "suroriente", "sp": "surponiente",
+}
 
 GEO_PATTERNS = [
     re.compile(r'"latitude"\s*:\s*"?(-3[2-4]\.\d+)"?\s*,\s*"longitude"\s*:\s*"?(-7[0-1]\.\d+)'),
     re.compile(r'"lat(?:itude)?"\s*:\s*"?(-3[2-4]\.\d+)"?\s*,\s*"(?:lng|lon|longitude)"\s*:\s*"?(-7[0-1]\.\d+)'),
+    re.compile(r"publicationLocation\s*=\s*\[\s*(-3[2-4]\.\d+)\s*,\s*(-7[0-1]\.\d+)"),
     re.compile(r"center=(-3[2-4]\.\d+)(?:%2C|,)\s*(-7[0-1]\.\d+)"),
     re.compile(r"[?&]q=(-3[2-4]\.\d+)(?:%2C|,)\s*(-7[0-1]\.\d+)"),
 ]
 
 
-def _bool_value(v: str) -> Optional[bool]:
-    v = extract.norm(v)
-    if v in {"si", "sí", "yes", "true", "1", "incluido", "incluye"} or v.startswith("si"):
+def bool_value(v: str) -> Optional[bool]:
+    v = extract.norm(v).strip()
+    if v in {"si", "yes", "true", "1", "incluido", "incluye"} or v.startswith("si"):
         return True
     if v in {"no", "false", "0", "sin"} or v.startswith("no "):
         return False
@@ -76,18 +88,32 @@ def _bool_value(v: str) -> Optional[bool]:
     return True if v else None
 
 
+def bedrooms_value(v: str) -> Optional[int]:
+    """'2', '1 a 2 dormitorios' -> mínimo; 'Estudio a 2' -> 0."""
+    t = extract.norm(v)
+    if t.startswith(("estudio", "studio", "monoambiente", "loft")):
+        return 0
+    n = parse_number(t)
+    return int(n) if n is not None else None
+
+
 class Source:
     name: str = "base"
+    label: str = "base"            # nombre visible
     base_url: str = ""
-    max_pages: int = 20          # páginas de resultados por corrida
-    max_details: int = 600       # avisos con ficha completa por corrida
+    max_pages: int = 40            # páginas de resultados por búsqueda
+    max_details: int = 1500        # fichas completas por corrida
+    detail_budget_s: float = 75 * 60  # tiempo máximo en fichas por corrida
     detail_link_re: Optional[re.Pattern] = None
 
-    def __init__(self, client: PoliteClient):
+    def __init__(self, client: PoliteClient, known: Optional[set[str]] = None):
         self.client = client
+        self.known = known or set()   # avisos que ya tienen ficha de corridas anteriores
+        self.searches_done = 0
 
     # ----------------------------------------------------- 1) resultados
-    def search_urls(self) -> Iterable[str]:
+    def search_streams(self) -> Iterable[Iterable[str]]:
+        """Una o varias búsquedas; cada una es una secuencia de páginas."""
         raise NotImplementedError
 
     def parse_search(self, html: str, page_url: str) -> list[Listing]:
@@ -95,8 +121,7 @@ class Source:
         tree = HTMLParser(html)
         seen, out = set(), []
         for a in tree.css("a[href]"):
-            href = urljoin(page_url, a.attributes.get("href") or "")
-            href = href.split("#")[0]
+            href = urljoin(page_url, a.attributes.get("href") or "").split("#")[0]
             if self.detail_link_re and self.detail_link_re.search(href) and href not in seen:
                 seen.add(href)
                 out.append(Listing(source=self.name, source_id=self.id_from_url(href), url=href,
@@ -108,20 +133,21 @@ class Source:
         return m[-1] if m else url.rstrip("/").rsplit("/", 1)[-1]
 
     # ----------------------------------------------------- 2) detalle
-    def parse_detail(self, html: str, item: Listing) -> Listing:
+    def parse_detail(self, html: str, item: Listing, extra_text: str = "") -> Listing:
         tree = HTMLParser(html)
-        self._from_jsonld(tree, item)
+        specs = self._from_jsonld(tree, item)
         self._from_meta(tree, item)
-        specs = self.spec_pairs(tree)
+        specs.update(self.spec_pairs(tree))
         self._apply_specs(specs, item)
         if not item.description:
             item.description = self.description(tree)
         self._geo(html, item)
-        text = " \n ".join([item.title or "", item.description or "",
+        text = " \n ".join([item.title or "", item.description or "", extra_text,
                             " ; ".join(f"{k}: {v}" for k, v in specs.items())])
         extract.enrich(item, text)
         if not item.comuna:
             item.comuna = comuna_from_text(" ".join(filter(None, [item.address, item.title])))
+        item.detail_fetched = True
         return item
 
     # helpers --------------------------------------------------------
@@ -153,21 +179,30 @@ class Source:
 
     def _apply_specs(self, specs: dict[str, str], item: Listing):
         for label, value in specs.items():
-            field = SPEC_MAP.get(label.rstrip(":"))
+            field = SPEC_MAP.get(label.strip().rstrip(":"))
             if not field or getattr(item, field) not in (None, "", []):
                 continue
-            if field in INT_FIELDS:
+            value = str(value).strip()
+            if field == "bedrooms":
+                val = bedrooms_value(value)
+            elif field in INT_FIELDS:
                 n = parse_number(value)
                 val = int(n) if n is not None else None
             elif field in FLOAT_FIELDS:
                 val = parse_number(value)
             elif field in BOOL_FIELDS:
-                val = _bool_value(value)
+                val = bool_value(value)
             elif field == "common_expenses_clp":
                 p, cur = parse_price(value)
-                val = to_clp(p, cur)
+                val = to_clp(p, cur) if p else None
+            elif field == "heating":
+                b = bool_value(value) if extract.norm(value) in {"si", "no"} else None
+                val = "sí (tipo no especificado)" if b else "sin calefacción" if b is False else value.lower()
+            elif field == "orientation":
+                v = extract.norm(value).replace("-", "").replace(" ", "")
+                val = ORIENTATION_ABBR.get(v, v) or None
             else:
-                val = value.strip().lower() or None
+                val = value.lower() or None
             setattr(item, field, val)
 
     def _from_meta(self, tree: HTMLParser, item: Listing):
@@ -175,11 +210,14 @@ class Source:
             n = tree.css_first(f'meta[property="{prop}"]') or tree.css_first(f'meta[name="{prop}"]')
             return n.attributes.get("content") if n else None
         if not item.title:
-            item.title = meta("og:title") or (tree.css_first("h1").text(strip=True) if tree.css_first("h1") else "")
+            h1 = tree.css_first("h1")
+            item.title = meta("og:title") or (h1.text(strip=True) if h1 else "")
         if not item.images and meta("og:image"):
             item.images = [meta("og:image")]
 
-    def _from_jsonld(self, tree: HTMLParser, item: Listing):
+    def _from_jsonld(self, tree: HTMLParser, item: Listing) -> dict[str, str]:
+        """Lee schema.org. Devuelve los pares PropertyValue (nombre -> valor) como ficha técnica."""
+        specs: dict[str, str] = {}
         for s in tree.css('script[type="application/ld+json"]'):
             try:
                 data = json.loads(s.text())
@@ -188,12 +226,17 @@ class Source:
             for obj in self._walk(data):
                 if not isinstance(obj, dict):
                     continue
+                if obj.get("@type") == "PropertyValue" and obj.get("name") is not None:
+                    specs[extract.norm(str(obj["name"]))] = str(obj.get("value", ""))
+                    continue
+                if obj.get("@type") in {"BreadcrumbList", "ListItem"}:
+                    continue
                 if obj.get("name") and not item.title:
                     item.title = str(obj["name"])[:200]
                 if obj.get("description") and not item.description:
                     item.description = str(obj["description"])
                 offers = obj.get("offers")
-                if isinstance(offers, dict) and item.price is None:
+                if isinstance(offers, dict) and item.price is None and offers.get("price") not in (None, ""):
                     item.price = parse_number(offers.get("price"))
                     item.currency = "UF" if str(offers.get("priceCurrency", "")).upper() in {"CLF", "UF"} else "CLP"
                 geo = obj.get("geo")
@@ -204,26 +247,31 @@ class Source:
                     except (KeyError, ValueError, TypeError):
                         pass
                 addr = obj.get("address")
-                if isinstance(addr, dict) and not item.address:
-                    item.address = ", ".join(filter(None, [addr.get("streetAddress"), addr.get("addressLocality")]))
-                    item.comuna = item.comuna or comuna_from_text(item.address)
+                if isinstance(addr, dict) and not item.address and addr.get("streetAddress"):
+                    loc = addr.get("addressLocality")
+                    street = str(addr.get("streetAddress"))
+                    item.address = street if (not loc or loc in street) else f"{street}, {loc}"
+                    item.comuna = item.comuna or comuna_from_text(loc or "") or comuna_from_text(street.split(",")[-1])
                 if obj.get("numberOfRooms") and item.bedrooms is None:
-                    item.bedrooms = int(parse_number(obj["numberOfRooms"]) or 0) or None
+                    item.bedrooms = bedrooms_value(str(obj["numberOfRooms"]))
                 fs = obj.get("floorSize")
                 if isinstance(fs, dict) and item.area_useful_m2 is None:
                     item.area_useful_m2 = parse_number(fs.get("value"))
                 if obj.get("image") and not item.images:
                     imgs = obj["image"]
-                    item.images = imgs if isinstance(imgs, list) else [imgs]
+                    imgs = imgs if isinstance(imgs, list) else [imgs]
+                    item.images = [i.get("contentUrl") if isinstance(i, dict) else i for i in imgs if i][:5]
+        return specs
 
     @staticmethod
     def _walk(data) -> Iterator:
+        """Recorre el JSON-LD en orden, sin entrar a datos del vendedor (su dirección no es la del depto)."""
         stack = [data]
         while stack:
-            cur = stack.pop()
+            cur = stack.pop(0)
             yield cur
             if isinstance(cur, dict):
-                stack.extend(v for v in cur.values() if isinstance(v, (dict, list)))
+                stack.extend(v for k, v in cur.items() if k != "seller" and isinstance(v, (dict, list)))
             elif isinstance(cur, list):
                 stack.extend(cur)
 
@@ -248,37 +296,46 @@ class Source:
 
     def run(self) -> list[Listing]:
         found: dict[str, Listing] = {}
-        for i, url in enumerate(self.search_urls()):
-            if i >= self.max_pages:
-                break
-            r = self.client.get(url)
-            if r is not None:
-                self._snapshot("search", i, r.text)
-            if r is None:
-                log.warning("[%s] sin respuesta en %s; detengo paginación", self.name, url)
-                break
-            items = self.parse_search(r.text, url)
-            new = [it for it in items if it.key not in found]
-            log.info("[%s] página %s: %s avisos (%s nuevos)", self.name, i + 1, len(items), len(new))
-            if not new:
-                break
-            for it in new:
-                found[it.key] = it
+        page_no = 0
+        for stream in self.search_streams():
+            self.searches_done += 1
+            for i, url in enumerate(stream):
+                if i >= self.max_pages:
+                    break
+                r = self.client.get(url)
+                if r is None:
+                    log.warning("[%s] sin respuesta en %s; paso a la siguiente búsqueda", self.name, url)
+                    break
+                self._snapshot("search", page_no, r.text)
+                page_no += 1
+                items = self.parse_search(r.text, url)
+                new = [it for it in items if it.key not in found]
+                log.info("[%s] %s: %s avisos (%s nuevos)", self.name, url, len(items), len(new))
+                for it in new:
+                    found[it.key] = it
+                if not new:
+                    break
+        log.info("[%s] %s avisos en los listados", self.name, len(found))
 
-        out = []
-        for j, item in enumerate(found.values()):
-            if j >= self.max_details:
-                out.append(self._finish(item))  # se guarda igual con los datos parciales
-                continue
+        # Fichas: primero las que nunca se han leído
+        pending = [it for it in found.values() if it.key not in self.known]
+        log.info("[%s] %s avisos sin ficha; leo hasta %s en %s min",
+                 self.name, len(pending), self.max_details, int(self.detail_budget_s / 60))
+        start, done = time.monotonic(), 0
+        for item in pending:
+            if done >= self.max_details or time.monotonic() - start > self.detail_budget_s:
+                break
             r = self.client.get(item.url)
-            if r is not None:
-                self._snapshot("detail", j, r.text)
-                try:
-                    self.parse_detail(r.text, item)
-                except Exception as e:  # noqa: BLE001
-                    log.warning("[%s] error parseando %s: %s", self.name, item.url, e)
-            out.append(self._finish(item))
-        return out
+            done += 1
+            if r is None:
+                continue
+            self._snapshot("detail", done - 1, r.text)
+            try:
+                self.parse_detail(r.text, item)
+            except Exception as e:  # noqa: BLE001
+                log.warning("[%s] error parseando %s: %s", self.name, item.url, e)
+        log.info("[%s] %s fichas leídas", self.name, done)
+        return [self._finish(it) for it in found.values()]
 
     def _finish(self, item: Listing) -> Listing:
         if item.price_clp is None:

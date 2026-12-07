@@ -8,7 +8,7 @@ const fmt = new Intl.NumberFormat("es-CL");
 const PAGE = 48;
 const DEFAULT_METRO_RADIUS = 1000;  // radio si se eligen líneas/estaciones sin distancia
 const WALK_M_PER_MIN = 80 / 1.3;    // 80 m/min a pie, +30 % porque las calles no son línea recta
-const SOURCE_NAMES = { portalinmobiliario: "Portal Inmobiliario", yapo: "Yapo", toctoc: "TocToc" };
+const SOURCE_NAMES = { portalinmobiliario: "Portal Inmobiliario", yapo: "Yapo", chilepropiedades: "Chilepropiedades" };
 const FEATURES = {
   terrace: "Terraza", washer_connection: "Conexión lavadora", heating: "Calefacción", fridge: "Refrigerador",
   parking: "Estacionamiento", storage: "Bodega", furnished: "Amoblado", pets_allowed: "Acepta mascotas",
@@ -67,8 +67,9 @@ async function init() {
 function showMeta(meta) {
   if (!meta) return;
   const when = new Date(meta.updated_at).toLocaleDateString("es-CL", { day: "numeric", month: "long", year: "numeric" });
-  const sources = Object.entries(meta.sources || {}).filter(([, v]) => v.ok).map(([k]) => srcName(k));
-  $("#meta").textContent = `Actualizado el ${when}${sources.length ? `, desde ${sources.join(" y ")}` : ""}. UF a ${money(meta.uf)}.`;
+  const sources = Object.entries(meta.sources || {}).filter(([, v]) => v.ok).map(([k, v]) => v.label || srcName(k));
+  const list = sources.length > 1 ? `${sources.slice(0, -1).join(", ")} y ${sources.at(-1)}` : sources[0];
+  $("#meta").textContent = `Actualizado el ${when}${list ? `, desde ${list}` : ""}. UF a ${money(meta.uf)}.`;
 }
 
 // ------------------------------------------------------------------ metro
@@ -269,7 +270,7 @@ function apply() {
     if (f.kitchen && !ok(d.kitchen_type, (v) => v === f.kitchen)) return false;
     if (f.source && d.source !== f.source) return false;
     if (f.onlyNew && d.first_seen < recent) return false;
-    if (f.q && !(d._text ||= norm(`${d.title} ${d.description} ${d.address} ${d.comuna} ${d.metro_station || ""}`)).includes(f.q)) return false;
+    if (f.q && !(d._text ||= norm(`${d.title} ${d.description || ""} ${d.address || ""} ${d.comuna || ""} ${d._near?.station.name || ""}`)).includes(f.q)) return false;
     if (radius != null) {
       const m = metroMatch(d, cand, radius, f.metroText);
       if (!m) return false;
@@ -407,7 +408,7 @@ function card(d) {
       <span class="noimg">${ICON_HOME}</span>${img}${isNew ? '<span class="tag-new">Nuevo</span>' : ""}
     </a>
     <div class="card-body">
-      <div class="price"><strong>${money(shownPrice)}</strong>${f.gc && d.common_expenses_clp ? "<small>con gastos comunes</small>" : gc}${uf}</div>
+      <div class="price">${d.project_units ? "<small>Desde</small>" : ""}<strong>${money(shownPrice)}</strong>${f.gc && d.common_expenses_clp ? "<small>con gastos comunes</small>" : gc}${uf}</div>
       <h2 class="title">${esc(d.title)}</h2>
       <div class="addr">${esc([d.address, d.comuna && !(d.address || "").includes(d.comuna) ? d.comuna : null].filter(Boolean).join(", "))}</div>
       ${metroHtml(d)}
@@ -419,6 +420,7 @@ function card(d) {
         ${d.stove_type ? feat(d.stove_type.startsWith("encimera") ? d.stove_type[0].toUpperCase() + d.stove_type.slice(1) : "Encimera " + d.stove_type.replace(/^gas$/, "a gas"), true) : ""}
         ${d.parking != null ? feat(d.parking > 1 ? `${d.parking} estacionamientos` : "Estacionamiento", d.parking > 0) : ""}
         ${feat("Bodega", d.storage)}${feat("Amoblado", d.furnished)}${feat("Mascotas", d.pets_allowed)}
+        ${d.project_units ? feat(`Edificio con ${d.project_units} ${d.project_units === 1 ? "unidad disponible" : "unidades disponibles"}`, true) : ""}
       </div>
       <div class="card-foot">
         <a class="btn primary" href="${esc(d.url)}" target="_blank" rel="noopener" aria-label="Ver aviso original en ${esc(srcName(d.source))}">Ver aviso original ${ICON_EXT}</a>
@@ -435,6 +437,13 @@ function render() {
   $("#apply-mobile").textContent = n ? `Ver ${fmt.format(n)} ${n === 1 ? "resultado" : "resultados"}` : "Sin resultados";
   if (!$("#map").hidden) { renderMap(); return; }
   if ($("#meta").dataset.base) $("#meta").textContent = $("#meta").dataset.base;
+  if (!ALL.length) {
+    $("#count").textContent = "Aún no hay avisos";
+    $("#list").innerHTML = `<div class="empty-state"><h2>Los avisos se están reuniendo</h2>
+      <p>La primera actualización recorre los portales y tarda unas horas. Vuelve a cargar la página más tarde.</p></div>`;
+    $("#more").hidden = true;
+    return;
+  }
   if (!n) {
     $("#list").innerHTML = `<div class="empty-state"><h2>Ningún departamento cumple todos los filtros</h2>
       <p>Quita alguno de los filtros de arriba o amplía la distancia al metro.</p>
