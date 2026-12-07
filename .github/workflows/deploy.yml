@@ -1,11 +1,12 @@
 name: Publicar página
 
 # Publica la carpeta docs/ en GitHub Pages.
-# Corre al subir cambios a la página y al final del scraping semanal.
+# Corre al subir cambios a la página, a mano (Run workflow) y al final del scraping semanal.
+# Armar y publicar van en jobs separados (recomendación de GitHub), así "Re-run" no duplica el paquete.
 on:
   push:
     branches: [main]
-    paths: ["docs/**"]
+    paths: ["docs/**", ".github/workflows/deploy.yml"]
   workflow_dispatch:
   workflow_call:
 
@@ -19,11 +20,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  deploy:
+  build:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -32,5 +30,13 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: docs
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - id: deployment
         uses: actions/deploy-pages@v4
