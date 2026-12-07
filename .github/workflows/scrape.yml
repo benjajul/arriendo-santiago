@@ -1,0 +1,83 @@
+name: Scraping semanal de arriendos
+
+on:
+  schedule:
+    # Lunes 05:17 hora de Chile (08:17 UTC). GitHub puede atrasar unos minutos.
+    - cron: "17 8 * * 1"
+  workflow_dispatch:
+    inputs:
+      sources:
+        description: "Fuentes (separadas por espacio, vacío = todas)"
+        required: false
+        default: ""
+      max_pages:
+        description: "Máx. páginas de resultados por fuente (vacío = por defecto)"
+        required: false
+        default: ""
+      snapshot:
+        description: "Guardar HTML crudo como artefacto (para calibrar selectores)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: scrape
+  cancel-in-progress: false
+
+jobs:
+  scrape:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - run: pip install -r requirements.txt
+
+      - name: Pruebas de extracción
+        run: python -m pytest -q
+
+      - name: Scraping
+        env:
+          SAVE_HTML_DIR: ${{ inputs.snapshot && 'snapshots' || '' }}
+        run: |
+          ARGS=""
+          if [ -n "${{ inputs.sources }}" ]; then ARGS="$ARGS --sources ${{ inputs.sources }}"; fi
+          if [ -n "${{ inputs.max_pages }}" ]; then ARGS="$ARGS --max-pages ${{ inputs.max_pages }}"; fi
+          if [ "${{ inputs.snapshot }}" = "true" ]; then ARGS="$ARGS --max-pages 2 --max-details 3"; fi
+          python -m scraper.run $ARGS
+
+      - name: Subir HTML crudo
+        if: ${{ inputs.snapshot }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: snapshots
+          path: snapshots/
+          retention-days: 7
+
+      - name: Publicar datos
+        if: ${{ !inputs.snapshot }}
+        run: |
+          git config user.name "arriendos-bot"
+          git config user.email "arriendos-bot@users.noreply.github.com"
+          git add docs/data
+          if git diff --cached --quiet; then
+            echo "Sin cambios"
+          else
+            git commit -m "datos: actualización $(date -u +%F)"
+            git push
+          fi
+
+  # Publica la página con los datos nuevos (los push hechos por el bot no disparan otros workflows)
+  deploy:
+    needs: scrape
+    if: ${{ !inputs.snapshot }}
+    uses: ./.github/workflows/deploy.yml

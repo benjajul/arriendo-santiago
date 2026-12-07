@@ -1,0 +1,181 @@
+# 🏠 Arriendo Santiago
+
+Página: **https://benjajul.github.io/arriendo-santiago/** (después de la primera publicación)
+
+Buscador de arriendos del Gran Santiago que junta avisos de varios portales, extrae
+los datos que importan (dormitorios, m², piso, terraza, lavadora, calefacción,
+refrigerador, cocina…) y los muestra en una página estática en **GitHub Pages**.
+El scraping corre **una vez por semana** con GitHub Actions.
+
+```
+GitHub Actions (lunes 05:17)          GitHub Pages (docs/)
+┌──────────────────────────┐          ┌──────────────────────────┐
+│ scraper/run.py           │  commit  │ index.html + app.js      │
+│  ├─ portalinmobiliario   │ ───────► │  lee data/listings.json  │
+│  ├─ yapo                 │  docs/   │  filtros, lista y mapa   │
+│  └─ (toctoc, …)          │  data/   │  todo en el navegador    │
+└──────────────────────────┘          └──────────────────────────┘
+```
+
+---
+
+## 1. Estrategia
+
+### 1.1 Fuentes (por orden de prioridad)
+
+| # | Portal | Por qué | Cómo se lee | Estado |
+|---|---|---|---|---|
+| 1 | **Portal Inmobiliario** (Mercado Libre) | El más grande; ficha técnica estructurada y casi siempre con mapa | HTML público. La API de ML (`/sites/MLC/search`) ahora exige token OAuth | Borrador, falta calibrar |
+| 2 | **Yapo.cl** | ~13.000 deptos en arriendo en la RM; muchos particulares | HTML público, paginación `region-metropolitana.N` | Borrador, falta calibrar |
+| 3 | **TocToc** | Corredoras; buena ficha | Por evaluar (posible API interna JSON) | Pendiente |
+| 4 | **Chilepropiedades / iCasas / Propiedades Emol** | Cobertura extra | HTML | Pendiente |
+| 5 | **Operadores multifamily** (Assetplan, Houm…) | Muchos edificios completos en arriendo | Ya publican en PI y Yapo, así que se cubren vía duplicados | — |
+
+Facebook Marketplace y grupos quedan **fuera**: exigen login y sus términos prohíben el scraping.
+
+### 1.2 Cómo se extrae cada dato
+
+Cada portal pasa por dos etapas: **páginas de resultados** (lista de avisos) y luego
+**página de cada aviso** (ficha completa). En el detalle se combinan tres capas, de
+más a menos confiable:
+
+1. **Datos estructurados**: JSON-LD (schema.org), OpenGraph y mapas (`center=lat,lon`).
+2. **Ficha técnica**: tablas "Etiqueta / valor" (`Superficie útil`, `Número de piso de la unidad`, `Gastos comunes`…), mapeadas en `SPEC_MAP`.
+3. **Texto libre**: reglas en `scraper/extract.py` sobre título + descripción. Detectan negaciones ("sin terraza", "no se aceptan mascotas").
+
+| Dato | Campo | Fuente típica |
+|---|---|---|
+| Dormitorios / baños | `bedrooms`, `bathrooms` | ficha; si no, "2D2B", "2h-1b", "dos dormitorios" |
+| Dirección / comuna | `address`, `comuna` | tarjeta o ficha; la comuna se reconoce de una lista de las 52 de la RM |
+| Geolocalización | `lat`, `lon` | mapa del aviso (PI casi siempre); **fase 2**: geocodificar el resto |
+| m² útiles / totales | `area_useful_m2`, `area_total_m2` | ficha o "58 m² útiles" |
+| Piso | `floor` | "Número de piso de la unidad", "piso 12", "5to piso" (ignora "piso flotante") |
+| Terraza | `terrace` | terraza / balcón |
+| Conexión lavadora | `washer_connection` | "conexión lavadora", logia, lavadero |
+| Calefacción | `heating` | central, losa radiante, radiadores, gas, eléctrica, aire acondicionado, pellet… |
+| Refrigerador | `fridge` | refrigerador / refri / frigobar |
+| Tipo cocina | `kitchen_type`, `stove_type` | americana / cerrada / integrada / isla · inducción / vitrocerámica / gas |
+| Link | `url` | siempre |
+| **Metro más cercano** | `metro_station`, `metro_lines`, `metro_dist_m`, `metro_source` | distancia en línea recta desde las coordenadas del aviso a las estaciones de OSM (`docs/data/metro.json`). Si el aviso no tiene coordenadas pero dice "a pasos del metro X", se asocia la estación sin distancia (`metro_source="texto"`) |
+| **Extras** | `price_clp`, `common_expenses_clp`, `furnished`, `pets_allowed`, `parking`, `storage`, `orientation`, `elevator`, `pool`, `gym`, `near_metro`, `publisher`, `images` | |
+
+Convención: `null` = el aviso **no informa** el dato; `false` = informa que **no lo tiene**.
+En la página, la opción "Incluir avisos que no informan el dato" decide qué hacer con los `null`.
+
+### 1.2b Metro y filtros de ubicación
+- `scraper/metro.py` descarga las estaciones del Metro desde OpenStreetMap (Overpass) con sus líneas y colores. Las guarda en `docs/data/metro.json` y las refresca cada 30 días, así que las líneas nuevas aparecen solas.
+- En la página:
+  - **Comunas:** buscador con casillas y chips, para elegir **varias**.
+  - **Metro:** distancia máxima (300 m a 1,5 km, con minutos a pie estimados), una o más **líneas** y/o **estaciones** específicas. Si eliges líneas o estaciones sin distancia, se usa 1 km.
+  - **Orden:** "Más cerca del metro".
+  - **Mapa:** muestra las estaciones con el radio elegido.
+- La distancia se calcula en el navegador contra **todas** las estaciones, así que "a menos de 500 m de la L6" funciona aunque la estación más cercana sea de otra línea.
+- La cobertura depende de cuántos avisos traen coordenadas. Portal Inmobiliario casi siempre las trae; para el resto se adelanta la geocodificación (v2).
+
+### 1.3 Normalización y control de calidad
+- **Precio**: todo se lleva a CLP. Los avisos en UF se convierten con la UF del día (API pública mindicador.cl). Se guarda el original.
+- **Historial**: `first_seen`, `last_seen` y `price_history` (bajas de precio).
+- **Avisos caídos**: si una fuente corrió bien y el aviso ya no aparece, queda `active=false` y se borra a los 30 días.
+- **Duplicados entre portales**: una huella (`fingerprint`) con comuna + dormitorios + baños + m² + precio. Los avisos con la misma huella quedan marcados con `also_in`, y la página puede ocultarlos.
+- **Pruebas**: `tests/test_extract.py` cubre las reglas de texto y el parser genérico. Corren antes de cada scraping.
+
+### 1.4 Scraping responsable
+- Respeta `robots.txt`, espera de 2,5 a 4,5 s entre requests y corre 1 vez por semana.
+- No evade bloqueos. Si un portal responde 403/429 de forma sostenida, esa fuente se marca como fallida en `meta.json` y el resto sigue.
+- Solo se publican datos del inmueble y el **link al aviso original**. Las fotos se enlazan, no se copian, y no se guardan teléfonos ni correos.
+- Revisa los términos de uso de cada portal antes de publicar el sitio. Si el sitio es público, conviene una nota de "fuentes" y retirar un portal si lo pide.
+
+### 1.5 Riesgo principal: bloqueo desde GitHub Actions
+Los runners de GitHub usan IPs de datacenter, y algunos portales (sobre todo los que
+están detrás de Cloudflare o de la plataforma de ML) las bloquean o muestran un captcha.
+Plan B, en orden:
+1. Bajar el volumen (menos páginas) y subir el delay.
+2. Usar Playwright (navegador real) solo para la fuente que lo necesite.
+3. Correr el scraping desde **tu computador** (tarea programada local) y hacer `git push` de `docs/data/`. GitHub Pages sigue igual.
+
+---
+
+## 2. Estructura
+
+```
+scraper/
+  models.py          esquema común (Listing)
+  extract.py         reglas de texto: terraza, lavadora, calefacción, piso…
+  normalize.py       precios CLP/UF, comunas RM, números chilenos
+  metro.py           estaciones del Metro (OSM) y distancia a la más cercana
+  http.py            cliente educado (robots, delays, reintentos)
+  sources/
+    base.py          Source + parser genérico (JSON-LD, ficha, texto)
+    portalinmobiliario.py
+    yapo.py
+  run.py             orquesta, fusiona con la corrida anterior, escribe docs/data
+docs/                ← lo que se publica en GitHub Pages
+  index.html, app.js, style.css, favicon.svg
+  data/listings.json, data/meta.json, data/metro.json
+tests/test_extract.py
+.github/workflows/scrape.yml   scraping semanal
+.github/workflows/deploy.yml   publicación en GitHub Pages
+ver_pagina.bat                 ver la página en tu computador
+```
+
+## 3. Puesta en marcha
+
+### 3.1 Ver la página en tu computador (Windows)
+Doble clic en **`ver_pagina.bat`** y abre <http://localhost:8000>.
+También puedes usar `python -m http.server 8000 -d docs`.
+
+### 3.2 Subir a GitHub (una sola vez)
+Doble clic en **`publicar_primera_vez.bat`**. Mueve los workflows a `.github/workflows/` y sube todo al repo (Git te pedirá iniciar sesión la primera vez).
+También puedes hacerlo a mano en la carpeta del proyecto (`C:\Users\benja\OneDrive\Documents\arriendo-santiago`), después de mover los dos `.yml` de `_mover_a_.github_workflows` a `.github\workflows`:
+
+```bat
+git init -b main
+git add .
+git commit -m "Primera versión: buscador de arriendos"
+git remote add origin https://github.com/benjajul/arriendo-santiago.git
+git push -u origin main
+```
+
+### 3.3 Activar GitHub Pages y el scraping
+1. En el repo, ve a **Settings → Pages → Build and deployment → Source** y elige **GitHub Actions**.
+2. Ve a **Settings → Actions → General → Workflow permissions** y marca **Read and write permissions**.
+3. En **Actions → Publicar página → Run workflow** haces la primera publicación. Después se publica solo cada vez que cambia algo en `docs/`.
+4. Para la primera corrida del scraping, ve a **Actions → Scraping semanal de arriendos → Run workflow**:
+   - Con **snapshot** marcado solo baja el HTML real de cada portal, para calibrar los selectores.
+   - Sin marcar hace la corrida completa, guarda los datos y vuelve a publicar la página.
+
+| Workflow | Cuándo corre | Qué hace |
+|---|---|---|
+| `deploy.yml` | al cambiar `docs/`, a mano, o al terminar el scraping | publica `docs/` en GitHub Pages |
+| `scrape.yml` | lunes 05:17 (hora de Chile) o a mano | pruebas → scraping → guarda `docs/data/` → publica |
+
+### 3.4 Correr el scraper localmente
+```bash
+python -m venv .venv && .venv\Scripts\activate
+pip install -r requirements.txt
+python -m pytest -q
+set SAVE_HTML_DIR=snapshots && python -m scraper.run --sources yapo --max-pages 2 --max-details 10
+```
+
+> `docs/data/listings.json` trae **6 avisos de EJEMPLO** (con links a example.com) para ver la página. La primera corrida real los reemplaza.
+
+## 3b. La página
+
+Está hecha con HTML, CSS y JavaScript sin frameworks ni compilación: `docs/index.html`, `docs/style.css` y `docs/app.js`. Lee los JSON de `docs/data/` y filtra todo en el navegador.
+
+- **Filtros:** precio (con o sin gastos comunes), varias comunas, dormitorios, baños, m², piso, metro (distancia, líneas, estaciones), equipamiento y cocina. En "Más opciones" están el portal, los avisos nuevos y los duplicados.
+- **Filtros activos:** aparecen como chips arriba de los resultados y se quitan con un clic.
+- **Links compartibles:** la URL guarda todos los filtros y la vista.
+- **Fichas:** precio, gastos comunes, metro más cercano con su línea y los minutos a pie, datos principales y equipamiento. El botón **Ver aviso original** lleva al portal. Si el mismo depto está en otro portal, también se enlaza.
+- **Mapa:** muestra los avisos con coordenadas y las estaciones, con el radio elegido.
+- **Móvil:** los filtros se abren como una hoja desde abajo con el botón "Ver N resultados". En pantallas anchas quedan fijos al costado.
+
+## 4. Hoja de ruta
+
+- [x] **v0** Esqueleto: esquema, extracción por texto (41 pruebas), parser genérico, PI + Yapo en borrador, workflow semanal y página con filtros y mapa.
+- [x] **v0.3** Página final: diseño responsivo, filtros como hoja en móvil, chips de filtros activos, links compartibles, publicación automática con GitHub Actions.
+- [ ] **v1** Calibrar PI y Yapo con HTML real (snapshots → fixtures → tests por portal).
+- [ ] **v1.1** Agregar TocToc, Chilepropiedades e iCasas.
+- [ ] **v2** Geocodificar avisos sin coordenadas, reutilizando `geocodificador-chile` (limpieza de direcciones, Nominatim/Photon con caché SQLite y validación por comuna). La caché se guarda en el repo para no repetir consultas.
+- [x] **v0.2** Distancia a estaciones de Metro (OSM), filtros por distancia, línea y estación, y selección de varias comunas.
+- [ ] **v3** Alertas: comparar con la semana anterior y avisar de nuevos avisos que calcen con una búsqueda guardada (issue de GitHub o correo).

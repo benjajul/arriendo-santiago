@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="es-CL">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Arriendo Santiago · buscador de departamentos</title>
+  <meta name="description" content="Departamentos en arriendo en Santiago reunidos desde varios portales, con filtros por comuna, precio, metro y equipamiento.">
+  <meta name="theme-color" content="#ffffff">
+  <meta property="og:title" content="Arriendo Santiago">
+  <meta property="og:description" content="Busca arriendos de varios portales en un solo lugar y filtra por distancia al metro.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="topbar">
+  <a class="brand" href="./" aria-label="Arriendo Santiago, inicio">
+    <svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#1f2a37"/><path d="M8 23V14l8-6 8 6v9h-5v-6h-6v6z" fill="#fff"/><circle cx="24" cy="24" r="5" fill="#e3242b" stroke="#1f2a37" stroke-width="2"/></svg>
+    <span>Arriendo Santiago</span>
+  </a>
+  <label class="search">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+    <span class="sr-only">Buscar en los avisos</span>
+    <input id="f-q" type="search" placeholder="Buscar: piscina, vista, Irarrázaval…" autocomplete="off">
+  </label>
+  <div class="view-toggle" role="group" aria-label="Vista">
+    <button type="button" data-view="list" aria-pressed="true">Lista</button>
+    <button type="button" data-view="map" aria-pressed="false">Mapa</button>
+  </div>
+</header>
+
+<div class="layout">
+  <!-- ============================== FILTROS ============================== -->
+  <aside id="filters" class="filters" aria-label="Filtros">
+    <div class="filters-head">
+      <h2>Filtros</h2>
+      <button type="button" id="reset" class="link">Limpiar todo</button>
+      <button type="button" class="icon-btn close-filters" aria-label="Cerrar filtros">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+
+    <div class="filters-body">
+      <section class="f-group">
+        <h3>Precio mensual</h3>
+        <div class="pair">
+          <label><span>Desde</span><input id="f-pmin" type="text" inputmode="numeric" placeholder="$ 0"></label>
+          <label><span>Hasta</span><input id="f-pmax" type="text" inputmode="numeric" placeholder="Sin límite"></label>
+        </div>
+        <label class="check"><input id="f-gc" type="checkbox"> Incluir gastos comunes en el precio</label>
+      </section>
+
+      <section class="f-group">
+        <h3>Comunas <span id="comuna-count" class="count"></span></h3>
+        <div id="comuna-chips" class="chips"></div>
+        <input id="f-comuna-q" type="search" placeholder="Buscar comuna" autocomplete="off" aria-label="Buscar comuna">
+        <div id="f-comuna" class="checklist"></div>
+      </section>
+
+      <section class="f-group">
+        <h3>Dormitorios</h3>
+        <div class="seg" data-seg="f-bed" role="radiogroup" aria-label="Dormitorios mínimos">
+          <button type="button" data-v="">Todos</button><button type="button" data-v="1">1+</button><button type="button" data-v="2">2+</button><button type="button" data-v="3">3+</button><button type="button" data-v="4">4+</button>
+        </div>
+        <input id="f-bed" type="hidden">
+        <h3>Baños</h3>
+        <div class="seg" data-seg="f-bath" role="radiogroup" aria-label="Baños mínimos">
+          <button type="button" data-v="">Todos</button><button type="button" data-v="1">1+</button><button type="button" data-v="2">2+</button><button type="button" data-v="3">3+</button>
+        </div>
+        <input id="f-bath" type="hidden">
+        <div class="pair">
+          <label><span>m² útiles desde</span><input id="f-m2" type="number" min="0" step="5" inputmode="numeric" placeholder="0"></label>
+          <label><span>Piso desde</span><input id="f-floor" type="number" min="0" inputmode="numeric" placeholder="1"></label>
+        </div>
+      </section>
+
+      <section class="f-group">
+        <h3>Metro</h3>
+        <label><span>Distancia a la estación</span>
+          <select id="f-metro-dist">
+            <option value="">Cualquier distancia</option>
+            <option value="300">Hasta 300 m (unos 5 min)</option>
+            <option value="500">Hasta 500 m (unos 8 min)</option>
+            <option value="800">Hasta 800 m (unos 13 min)</option>
+            <option value="1000">Hasta 1 km (unos 16 min)</option>
+            <option value="1500">Hasta 1,5 km (unos 24 min)</option>
+          </select>
+        </label>
+        <span class="sub">Líneas</span>
+        <div id="f-lines" class="lines"></div>
+        <label><span>Estaciones</span>
+          <input id="f-station-q" list="stations-dl" placeholder="Escribe una estación" autocomplete="off">
+        </label>
+        <datalist id="stations-dl"></datalist>
+        <div id="station-chips" class="chips"></div>
+        <p class="hint">Si eliges líneas o estaciones sin distancia, se buscan avisos a menos de 1 km.</p>
+      </section>
+
+      <section class="f-group">
+        <h3>Debe tener</h3>
+        <div class="toggles">
+          <label><input type="checkbox" data-bool="terrace"><span>Terraza</span></label>
+          <label><input type="checkbox" data-bool="washer_connection"><span>Conexión lavadora</span></label>
+          <label><input type="checkbox" data-bool="heating"><span>Calefacción</span></label>
+          <label><input type="checkbox" data-bool="fridge"><span>Refrigerador</span></label>
+          <label><input type="checkbox" data-bool="parking"><span>Estacionamiento</span></label>
+          <label><input type="checkbox" data-bool="storage"><span>Bodega</span></label>
+          <label><input type="checkbox" data-bool="furnished"><span>Amoblado</span></label>
+          <label><input type="checkbox" data-bool="pets_allowed"><span>Acepta mascotas</span></label>
+        </div>
+        <label><span>Cocina</span>
+          <select id="f-kitchen">
+            <option value="">Cualquiera</option><option value="americana">Americana</option><option value="cerrada">Cerrada</option><option value="integrada">Integrada</option><option value="isla">Con isla</option>
+          </select>
+        </label>
+      </section>
+
+      <details class="f-group more">
+        <summary>Más opciones</summary>
+        <label class="check"><input id="f-unknown" type="checkbox" checked> Mostrar avisos que no informan un dato filtrado</label>
+        <label class="check"><input id="f-metro-text" type="checkbox" checked> Contar avisos sin mapa que dicen estar cerca de la estación</label>
+        <label class="check"><input id="f-dedup" type="checkbox" checked> Mostrar una sola vez los avisos repetidos entre portales</label>
+        <label class="check"><input id="f-new" type="checkbox"> Solo avisos nuevos de esta semana</label>
+        <label><span>Portal</span><select id="f-source"><option value="">Todos</option></select></label>
+      </details>
+    </div>
+
+    <div class="filters-foot">
+      <button type="button" class="btn primary close-filters" id="apply-mobile">Ver resultados</button>
+    </div>
+  </aside>
+
+  <!-- ============================== RESULTADOS ============================== -->
+  <main class="results" id="main">
+    <div class="results-head">
+      <div>
+        <h1 id="count" aria-live="polite">Cargando avisos…</h1>
+        <p id="meta" class="meta"></p>
+      </div>
+      <div class="results-tools">
+        <button type="button" id="open-filters" class="btn ghost filters-btn">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
+          Filtros <span id="filters-badge" class="badge" hidden></span>
+        </button>
+        <label class="sort"><span class="sr-only">Ordenar</span>
+          <select id="sort">
+            <option value="price">Menor precio</option>
+            <option value="-price">Mayor precio</option>
+            <option value="ppm2">Menor precio por m²</option>
+            <option value="-area">Más metros cuadrados</option>
+            <option value="metro">Más cerca del metro</option>
+            <option value="-first_seen">Publicados recientemente</option>
+          </select>
+        </label>
+      </div>
+    </div>
+    <div id="active-chips" class="active-chips"></div>
+
+    <div id="list" class="grid"></div>
+    <div id="map" class="map" hidden></div>
+    <button type="button" id="more" class="btn ghost more-btn" hidden>Mostrar más avisos</button>
+
+    <footer class="foot">
+      <p>Avisos reunidos cada semana desde portales públicos. Cada ficha enlaza a la publicación original: confirma ahí el precio y la disponibilidad antes de contactar.</p>
+      <p>Un signo <b>?</b> significa que el aviso no informa ese dato. Distancias al metro en línea recta. Estaciones y mapa © colaboradores de OpenStreetMap.</p>
+      <p><a href="https://github.com/benjajul/arriendo-santiago" rel="noopener">Código en GitHub</a></p>
+    </footer>
+  </main>
+</div>
+
+<div class="scrim" hidden></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin defer></script>
+<script src="app.js" defer></script>
+</body>
+</html>
