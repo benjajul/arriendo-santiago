@@ -124,6 +124,7 @@ scraper/
   models.py          esquema común (Listing)
   extract.py         reglas de texto: terraza, lavadora, calefacción, piso…
   normalize.py       precios CLP/UF, comunas RM, números chilenos
+  htmlparse.py       lectura de HTML 100 % Python (BeautifulSoup), sin DLL: funciona con Smart App Control de Windows
   metro.py           estaciones del Metro (OSM) y distancia a la más cercana
   http.py            cliente educado (robots, delays, reintentos)
   sources/

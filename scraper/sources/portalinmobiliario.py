@@ -22,7 +22,7 @@ from __future__ import annotations
 
 import re
 
-from selectolax.lexbor import LexborHTMLParser as HTMLParser
+from ..htmlparse import HTMLParser
 
 from ..extract import norm
 from ..models import Listing

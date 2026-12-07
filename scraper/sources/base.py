@@ -25,7 +25,7 @@ from pathlib import Path
 from typing import Iterable, Iterator, Optional
 from urllib.parse import urljoin
 
-from selectolax.lexbor import LexborHTMLParser as HTMLParser
+from ..htmlparse import HTMLParser
 
 from .. import extract
 from ..http import PoliteClient

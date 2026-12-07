@@ -16,7 +16,7 @@ import re
 
 from urllib.parse import urljoin
 
-from selectolax.lexbor import LexborHTMLParser as HTMLParser
+from ..htmlparse import HTMLParser
 
 from .. import extract
 from ..models import Listing
