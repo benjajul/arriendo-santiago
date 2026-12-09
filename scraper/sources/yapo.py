@@ -23,7 +23,7 @@ from ..htmlparse import HTMLParser
 from .. import extract
 from ..models import Listing
 from ..normalize import comuna_from_text, parse_price, to_clp
-from .base import Source
+from .base import Source, img_url
 
 PATH = "/bienes-raices-alquiler-apartamentos/region-metropolitana"
 
@@ -67,11 +67,9 @@ class Yapo(Source):
             desc = card.css_first(".card_description")
             if desc:
                 it.description = desc.text(strip=True).capitalize()
-            img = card.css_first("img")
-            if img:
-                src = img.attributes.get("src") or ""
-                if src.startswith("http"):
-                    it.images = [src]
+            src = img_url(card.css_first("img"))
+            if src:
+                it.images = [src]
             extract.enrich(it, f"{it.title} {it.description}")
             out.append(it)
         return out or super().parse_search(html, page_url)

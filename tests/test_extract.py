@@ -126,3 +126,21 @@ def test_merge_keeps_history_and_marks_inactive():
     assert out["a:1"]["first_seen"] == "2026-11-01" and out["a:1"]["lat"] == -33.4
     assert out["a:1"]["price_history"][-1] == ["2026-11-22", 480000]
     assert out["a:2"]["active"] is False
+
+
+def test_fix_price():
+    from scraper.run import reprice_uf
+    rows = [{"price": 19.0, "currency": "CLP"}, {"price": 450.0, "currency": "CLP"},
+            {"price": 12000.0, "currency": "CLP"}, {"price": 650000.0, "currency": "CLP"},
+            {"price": 3500.0, "currency": "UF"}, {"price": 25.0, "currency": "UF"}]
+    reprice_uf(rows, 40000)
+    assert [r.get("price_clp") for r in rows] == [760000, 450000, None, 650000, None, 1000000]
+
+
+def test_amenities_and_direct_owner():
+    it = Listing(source="t", source_id="1", url="u")
+    ex.enrich(it, "Edificio con piscina, quincho, conserjería 24/7 y lavandería. Dueño directo, sin comisión.")
+    assert it.pool and it.bbq and it.concierge and it.laundry and it.direct_owner
+    it2 = Listing(source="t", source_id="2", url="u")
+    ex.enrich(it2, "Edificio sin piscina. Corredora de propiedades.")
+    assert it2.pool is False and it2.direct_owner is None

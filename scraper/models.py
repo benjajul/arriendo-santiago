@@ -56,6 +56,10 @@ class Listing:
     elevator: Optional[bool] = None
     pool: Optional[bool] = None
     gym: Optional[bool] = None
+    concierge: Optional[bool] = None     # conserjería
+    bbq: Optional[bool] = None           # quincho
+    laundry: Optional[bool] = None       # lavandería del edificio
+    direct_owner: Optional[bool] = None  # trato directo con el dueño (sin corredora)
     near_metro: Optional[str] = None     # nombre de la estación si se menciona
     publisher: Optional[str] = None      # corredora / particular
     project_units: Optional[int] = None  # edificios multifamily: unidades disponibles ("Desde $...")

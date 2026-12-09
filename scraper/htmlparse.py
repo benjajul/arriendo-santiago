@@ -14,9 +14,22 @@ Ofrece una interfaz mínima para los parsers de cada portal:
 """
 from __future__ import annotations
 
+import re
 from typing import Iterator, Optional
 
 from bs4 import BeautifulSoup, Tag
+
+# Scripts (salvo JSON-LD), estilos e íconos SVG: no se usan y hacen muy lento el parser estándar
+# (Portal Inmobiliario trae un script de ~800 KB por página). Las coordenadas se buscan aparte
+# sobre el HTML original, así que quitarlos no pierde datos.
+_NOISE = re.compile(
+    r"<script\b(?![^>]*application/ld\+json)[^>]*>.*?</script\s*>"
+    r"|<style\b[^>]*>.*?</style\s*>"
+    r"|<svg\b[^>]*>.*?</svg\s*>"
+    r"|<noscript\b[^>]*>.*?</noscript\s*>"
+    r"|<!--.*?-->",
+    re.S | re.I,
+)
 
 
 class Node:
@@ -65,5 +78,9 @@ class Node:
         return Node(b) if b is not None else None
 
 
+def slim(html: str) -> str:
+    return _NOISE.sub("", html)
+
+
 def HTMLParser(html: str) -> Node:  # noqa: N802 (mismo nombre que antes, para no tocar los parsers)
-    return Node(BeautifulSoup(html, "html.parser"))
+    return Node(BeautifulSoup(slim(html), "html.parser"))

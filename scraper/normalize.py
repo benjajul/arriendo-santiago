@@ -86,7 +86,8 @@ def uf_value() -> float:
         val = float(r.json()["serie"][0]["valor"])
     except Exception as e:  # noqa: BLE001
         log.warning("No pude obtener la UF (%s); uso valor de respaldo", e)
-        val = 39_500.0  # respaldo aproximado; se actualiza solo cuando la API responde
+        val = 41_500.0  # respaldo aproximado (dic. 2026); run.py prefiere la última UF guardada
+        _UF_CACHE["fallback"] = 1.0
     _UF_CACHE["uf"] = val
     return val
 

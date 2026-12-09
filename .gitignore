@@ -4,3 +4,4 @@ __pycache__/
 .pytest_cache/
 snapshots/
 ultima_actualizacion.log
+data/ultima_corrida.json

@@ -27,7 +27,7 @@ from ..htmlparse import HTMLParser
 from ..extract import norm
 from ..models import Listing
 from ..normalize import COMUNAS_RM, comuna_from_text, parse_number
-from .base import Source, bedrooms_value
+from .base import Source, img_url, bedrooms_value
 
 PAGE_SIZE = 48
 MAX_PAGES = 42  # el portal no muestra más allá de la página 42
@@ -106,11 +106,9 @@ class PortalInmobiliario(Source):
             seller = card.css_first(".poly-component__seller")
             if seller:
                 it.publisher = seller.text(strip=True) or None
-            img = card.css_first("img.poly-component__picture") or card.css_first("img")
-            if img:
-                src = img.attributes.get("src") or img.attributes.get("data-src")
-                if src and src.startswith("http"):
-                    it.images = [src]
+            src = img_url(card.css_first("img.poly-component__picture") or card.css_first("img"))
+            if src:
+                it.images = [src]
             out.append(it)
         return out
 

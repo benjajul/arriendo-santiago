@@ -21,7 +21,7 @@ from ..htmlparse import HTMLParser
 from .. import extract
 from ..models import Listing
 from ..normalize import comuna_from_text, parse_price
-from .base import Source
+from .base import Source, img_url
 
 PATH = "/propiedades/arriendo-mensual/departamento/region-metropolitana-de-santiago-rm"
 
@@ -73,9 +73,9 @@ class Chilepropiedades(Source):
             summary = card.css_first(".clp-publication-summary")
             it.description = summary.text(strip=True).capitalize() if summary else ""
             it.title = f"Departamento en arriendo{', ' + it.address if it.address else ''}"
-            img = card.css_first("img")
-            if img and (img.attributes.get("src") or "").startswith("http"):
-                it.images = [img.attributes["src"]]
+            src = img_url(card.css_first("img"))
+            if src:
+                it.images = [src]
             extract.enrich(it, it.description)
             out.append(it)
         return out or super().parse_search(html, page_url)

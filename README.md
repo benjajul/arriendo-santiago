@@ -113,7 +113,16 @@ Por eso el trabajo quedó repartido así:
   - Baja la última versión del repo, lee los portales, sube los datos y GitHub publica solo.
   - `programar_semanal.bat` lo deja programado los lunes a las 09:00, con el registro en `ultima_actualizacion.log`.
   - El computador debe estar encendido y con la sesión iniciada a esa hora.
-- **Datos separados:** cada corrida solo actualiza los portales que leyó y no toca los avisos de los demás.
+- **Datos separados:** cada corrida solo actualiza los portales que leyó bien y no toca los avisos de los demás.
+- **Sin conflictos de git:** antes de subir, `python -m scraper.combine` junta lo leído con lo que ya está en GitHub (lo usan el workflow y `actualizar_datos.bat`). Esto permite que GitHub y tu computador corran el mismo día.
+
+Resultado de la primera corrida completa (7 dic. 2026): **32.013 avisos** (Portal Inmobiliario 14.160, Yapo 12.150, Chilepropiedades 5.703), todos con su link original.
+
+**Archivos de datos:**
+- `data/estado.json`: estado completo para el scraper (fechas, avisos dados de baja, fichas ya leídas). No se publica.
+- `docs/data/listings.json`: solo lo que muestra la página. Pesa unos 17 MB, que GitHub Pages entrega comprimidos en unos 2,3 MB.
+
+**Precios mal escritos:** se corrigen al guardar. "$ 19" se toma como UF 19 y "$ 450" como $450.000. Los montos imposibles para un arriendo no se muestran.
 
 ---
 
@@ -124,6 +133,7 @@ scraper/
   models.py          esquema común (Listing)
   extract.py         reglas de texto: terraza, lavadora, calefacción, piso…
   normalize.py       precios CLP/UF, comunas RM, números chilenos
+  combine.py         junta los datos de esta corrida con los de GitHub antes de subir
   htmlparse.py       lectura de HTML 100 % Python (BeautifulSoup), sin DLL: funciona con Smart App Control de Windows
   metro.py           estaciones del Metro (OSM) y distancia a la más cercana
   http.py            cliente educado (robots, delays, reintentos)
@@ -193,7 +203,17 @@ Está hecha con HTML, CSS y JavaScript sin frameworks ni compilación: `docs/ind
 - **Filtros activos:** aparecen como chips arriba de los resultados y se quitan con un clic.
 - **Links compartibles:** la URL guarda todos los filtros y la vista.
 - **Fichas:** precio, gastos comunes, metro más cercano con su línea y los minutos a pie, datos principales y equipamiento. El botón **Ver aviso original** lleva al portal. Si el mismo depto está en otro portal, también se enlaza.
-- **Mapa:** muestra los avisos con coordenadas y las estaciones, con el radio elegido.
+- **Gastos comunes:** cada ficha muestra el arriendo, los gastos comunes y el total mensual. Se puede filtrar por un máximo de gastos comunes y sumarlos al precio.
+- **Más filtros:**
+  - Lo que tiene el edificio: ascensor, conserjería, piscina, gimnasio, quincho y lavandería.
+  - Trato directo con el dueño.
+  - Orientación (norte, oriente, poniente, sur).
+- **Mapa:**
+  - **Colorear por** precio, precio por m², gastos comunes, dormitorios o portal. La leyenda se calcula con los resultados filtrados y cada clase se oculta o muestra con un clic.
+  - **Mi punto:** un punto de referencia arrastrable (trabajo, universidad) con un radio de 500 m a 5 km. Filtra la lista, muestra la distancia en cada ficha y permite ordenar por cercanía.
+  - **Zona visible:** opción para filtrar también la lista por lo que se ve en el mapa.
+  - **Fichas en el mapa:** al pasar el mouse se ve el precio, y al hacer clic una ventana con foto, gastos comunes, total, datos y link al aviso.
+  - Las estaciones de metro se pueden mostrar u ocultar.
 - **Móvil:** los filtros se abren como una hoja desde abajo con el botón "Ver N resultados". En pantallas anchas quedan fijos al costado.
 
 ## 4. Hoja de ruta

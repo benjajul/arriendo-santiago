@@ -51,7 +51,8 @@
           <label><span>Desde</span><input id="f-pmin" type="text" inputmode="numeric" placeholder="$ 0"></label>
           <label><span>Hasta</span><input id="f-pmax" type="text" inputmode="numeric" placeholder="Sin límite"></label>
         </div>
-        <label class="check"><input id="f-gc" type="checkbox"> Incluir gastos comunes en el precio</label>
+        <label class="check"><input id="f-gc" type="checkbox"> Sumar los gastos comunes al precio</label>
+        <label><span>Gastos comunes hasta</span><input id="f-gcmax" type="text" inputmode="numeric" placeholder="Sin límite"></label>
       </section>
 
       <section class="f-group">
@@ -101,7 +102,7 @@
       </section>
 
       <section class="f-group">
-        <h3>Debe tener</h3>
+        <h3>El departamento tiene</h3>
         <div class="toggles">
           <label><input type="checkbox" data-bool="terrace"><span>Terraza</span></label>
           <label><input type="checkbox" data-bool="washer_connection"><span>Conexión lavadora</span></label>
@@ -112,6 +113,16 @@
           <label><input type="checkbox" data-bool="furnished"><span>Amoblado</span></label>
           <label><input type="checkbox" data-bool="pets_allowed"><span>Acepta mascotas</span></label>
         </div>
+        <h3>El edificio tiene</h3>
+        <div class="toggles">
+          <label><input type="checkbox" data-bool="elevator"><span>Ascensor</span></label>
+          <label><input type="checkbox" data-bool="concierge"><span>Conserjería</span></label>
+          <label><input type="checkbox" data-bool="pool"><span>Piscina</span></label>
+          <label><input type="checkbox" data-bool="gym"><span>Gimnasio</span></label>
+          <label><input type="checkbox" data-bool="bbq"><span>Quincho</span></label>
+          <label><input type="checkbox" data-bool="laundry"><span>Lavandería</span></label>
+        </div>
+        <label class="check"><input type="checkbox" data-bool="direct_owner"> Solo trato directo con el dueño (sin corredora)</label>
         <label><span>Cocina</span>
           <select id="f-kitchen">
             <option value="">Cualquiera</option><option value="americana">Americana</option><option value="cerrada">Cerrada</option><option value="integrada">Integrada</option><option value="isla">Con isla</option>
@@ -125,6 +136,9 @@
         <label class="check"><input id="f-metro-text" type="checkbox" checked> Contar avisos sin mapa que dicen estar cerca de la estación</label>
         <label class="check"><input id="f-dedup" type="checkbox" checked> Mostrar una sola vez los avisos repetidos entre portales</label>
         <label class="check"><input id="f-new" type="checkbox"> Solo avisos nuevos de esta semana</label>
+        <label><span>Orientación</span>
+          <select id="f-orient"><option value="">Cualquiera</option><option value="norte">Norte (más sol)</option><option value="oriente">Oriente (sol de mañana)</option><option value="poniente">Poniente (sol de tarde)</option><option value="sur">Sur</option></select>
+        </label>
         <label><span>Portal</span><select id="f-source"><option value="">Todos</option></select></label>
       </details>
     </div>
@@ -153,6 +167,7 @@
             <option value="ppm2">Menor precio por m²</option>
             <option value="-area">Más metros cuadrados</option>
             <option value="metro">Más cerca del metro</option>
+            <option value="ref">Más cerca de mi punto (mapa)</option>
             <option value="-first_seen">Publicados recientemente</option>
           </select>
         </label>

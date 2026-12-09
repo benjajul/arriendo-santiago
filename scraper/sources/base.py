@@ -55,12 +55,13 @@ SPEC_MAP = {
     "refrigerador": "fridge",
     "tipo de cocina": "kitchen_type",
     "ascensor": "elevator", "piscina": "pool", "gimnasio": "gym",
+    "conserjeria": "concierge", "quincho": "bbq", "con quincho": "bbq", "lavanderia": "laundry",
     "tipo de inmueble": "property_type", "tipo de propiedad": "property_type",
 }
 INT_FIELDS = {"bedrooms", "bathrooms", "floor", "parking"}
 FLOAT_FIELDS = {"area_useful_m2", "area_total_m2"}
 BOOL_FIELDS = {"storage", "pets_allowed", "furnished", "terrace", "washer_connection",
-               "fridge", "elevator", "pool", "gym"}
+               "fridge", "elevator", "pool", "gym", "concierge", "bbq", "laundry"}
 ORIENTATION_ABBR = {
     "n": "norte", "s": "sur", "o": "oriente", "p": "poniente", "e": "oriente",
     "no": "nororiente", "ne": "nororiente", "np": "norponiente",
@@ -74,6 +75,18 @@ GEO_PATTERNS = [
     re.compile(r"center=(-3[2-4]\.\d+)(?:%2C|,)\s*(-7[0-1]\.\d+)"),
     re.compile(r"[?&]q=(-3[2-4]\.\d+)(?:%2C|,)\s*(-7[0-1]\.\d+)"),
 ]
+
+
+def img_url(img) -> Optional[str]:
+    """URL de una foto, aunque venga con carga diferida (data-src, srcset...)."""
+    if img is None:
+        return None
+    attrs = img.attributes
+    for key in ("src", "data-src", "data-lazy", "data-original", "data-srcset", "srcset"):
+        v = (attrs.get(key) or "").strip().split(" ")[0].split(",")[0]
+        if v.startswith("http") and not v.endswith((".gif", ".svg")):
+            return v
+    return None
 
 
 def bool_value(v: str) -> Optional[bool]:
@@ -103,7 +116,7 @@ class Source:
     base_url: str = ""
     max_pages: int = 40            # páginas de resultados por búsqueda
     max_details: int = 1500        # fichas completas por corrida
-    detail_budget_s: float = 75 * 60  # tiempo máximo en fichas por corrida
+    detail_budget_s: float = 75 * 60  # tiempo máximo en fichas por corrida (run.py --detail-minutes lo cambia)
     detail_link_re: Optional[re.Pattern] = None
 
     def __init__(self, client: PoliteClient, known: Optional[set[str]] = None):
@@ -321,7 +334,7 @@ class Source:
         pending = [it for it in found.values() if it.key not in self.known]
         log.info("[%s] %s avisos sin ficha; leo hasta %s en %s min",
                  self.name, len(pending), self.max_details, int(self.detail_budget_s / 60))
-        start, done = time.monotonic(), 0
+        start, done, parse_s = time.monotonic(), 0, 0.0
         for item in pending:
             if done >= self.max_details or time.monotonic() - start > self.detail_budget_s:
                 break
@@ -330,10 +343,15 @@ class Source:
             if r is None:
                 continue
             self._snapshot("detail", done - 1, r.text)
+            t0 = time.monotonic()
             try:
                 self.parse_detail(r.text, item)
             except Exception as e:  # noqa: BLE001
                 log.warning("[%s] error parseando %s: %s", self.name, item.url, e)
+            parse_s += time.monotonic() - t0
+            if done % 50 == 0:
+                log.info("[%s] %s fichas (%.1f s por ficha, %.2f s leyendo HTML)", self.name, done,
+                         (time.monotonic() - start) / done, parse_s / done)
         log.info("[%s] %s fichas leídas", self.name, done)
         return [self._finish(it) for it in found.values()]
 

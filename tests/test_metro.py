@@ -46,3 +46,16 @@ def test_future_lines_excluded_from_nearest():
     metro.annotate(items, data)
     assert items[0]["metro_station"] == "Vieja" and items[0]["metro_lines"] == ["L1"]
     assert metro._is_future({"construction:route": "subway"}) and not metro._is_future({"start_date": "1975-09-15"})
+
+
+def test_combine_keeps_other_sources_from_github():
+    from scraper.combine import combine
+    local = {"yapo:1": {"key": "yapo:1", "source": "yapo", "price_clp": 1},
+             "chilepropiedades:9": {"key": "chilepropiedades:9", "source": "chilepropiedades", "price_clp": 1}}
+    remote = [{"key": "chilepropiedades:9", "source": "chilepropiedades", "price_clp": 2},
+              {"key": "yapo:0", "source": "yapo", "price_clp": 3}]
+    rows, meta = combine(local, {"sources": {"yapo": {"ok": True}}, "updated_at": "2"},
+                         remote, {"sources": {"chilepropiedades": {"ok": True}, "yapo": {"ok": False}}, "updated_at": "1"},
+                         {"yapo"})
+    assert sorted((d["key"], d["price_clp"]) for d in rows) == [("chilepropiedades:9", 2), ("yapo:1", 1)]
+    assert meta["sources"]["yapo"]["ok"] and "chilepropiedades" in meta["sources"] and meta["updated_at"] == "2"

@@ -244,6 +244,15 @@ def near_metro(t: str) -> Optional[str]:
     return None
 
 
+def direct_owner(t: str) -> Optional[bool]:
+    """Trato directo: el aviso lo dice explícitamente. No se deduce lo contrario."""
+    t = norm(t)
+    if re.search(r"due[nñ]o directo|trato directo|directo (?:con|del) (?:el )?due|sin comision|sin corredor|"
+                 r"no (?:se )?(?:cobra|paga) comision|arriendo directo", t):
+        return True
+    return None
+
+
 def amenity(t: str, pattern: str) -> Optional[bool]:
     return _mention(norm(t), pattern)
 
@@ -271,8 +280,12 @@ def enrich(listing, text: str) -> None:
         "orientation": orientation,
         "near_metro": near_metro,
         "elevator": lambda s: amenity(s, r"ascensor(?:es)?"),
-        "pool": lambda s: amenity(s, r"piscina"),
+        "pool": lambda s: amenity(s, r"piscinas?"),
         "gym": lambda s: amenity(s, r"gimnasio|\bgym\b"),
+        "concierge": lambda s: amenity(s, r"conserjeria|conserje|porteria|recepcion 24"),
+        "bbq": lambda s: amenity(s, r"quinchos?|zona de parrillas?|\bbbq\b"),
+        "laundry": lambda s: amenity(s, r"lavanderia"),
+        "direct_owner": direct_owner,
     }
     for attr, fn in rules.items():
         if getattr(listing, attr) is None:

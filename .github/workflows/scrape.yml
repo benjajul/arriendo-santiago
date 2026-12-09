@@ -76,14 +76,22 @@ jobs:
         run: |
           git config user.name "arriendos-bot"
           git config user.email "arriendos-bot@users.noreply.github.com"
-          git add docs/data
-          if git diff --cached --quiet; then
-            echo "Sin cambios"
-          else
-            git commit -m "datos: actualización $(date -u +%F)"
-            git pull --rebase --autostash
-            git push
-          fi
+          # Junta lo leído aquí con lo que haya subido tu computador mientras tanto (sin conflictos)
+          for intento in 1 2 3; do
+            git fetch -q origin main
+            git show origin/main:data/estado.json > /tmp/remoto_estado.json 2>/dev/null \
+              || git show origin/main:docs/data/listings.json > /tmp/remoto_estado.json
+            git show origin/main:docs/data/meta.json > /tmp/remoto_meta.json
+            python -m scraper.combine /tmp/remoto_estado.json /tmp/remoto_meta.json
+            git reset -q origin/main
+            git add docs/data data
+            if git diff --cached --quiet; then echo "Sin cambios"; exit 0; fi
+            git commit -q -m "datos: actualización $(date -u +%F)"
+            if git push -q origin HEAD:main; then exit 0; fi
+            echo "Alguien subió datos al mismo tiempo; reintento ($intento)"
+            sleep 10
+          done
+          exit 1
 
   # Publica la página con los datos nuevos (los push hechos por el bot no disparan otros workflows)
   deploy:

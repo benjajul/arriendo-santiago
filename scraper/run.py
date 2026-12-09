@@ -1,4 +1,10 @@
-"""Corre todas las fuentes, fusiona con la corrida anterior y escribe docs/data/.
+"""Corre las fuentes, fusiona con la corrida anterior y escribe los datos.
+
+Dos archivos:
+- data/estado.json         estado completo (incluye avisos dados de baja, fechas y qué fichas
+                           ya se leyeron). Lo usa el scraper; no se publica.
+- docs/data/listings.json  solo lo que muestra la página (avisos activos, campos mínimos).
+- docs/data/meta.json      fecha, UF y resumen por portal.
 
 Uso:
     python -m scraper.run                       # todas las fuentes
@@ -14,35 +20,48 @@ from pathlib import Path
 
 from . import metro
 from .http import PoliteClient
-from .normalize import uf_value
+from .normalize import _UF_CACHE, uf_value
 from .sources import SOURCES
 
 log = logging.getLogger("scraper")
-DATA_DIR = Path(__file__).resolve().parent.parent / "docs" / "data"
+ROOT = Path(__file__).resolve().parent.parent
+DATA_DIR = ROOT / "docs" / "data"
 LISTINGS = DATA_DIR / "listings.json"
 META = DATA_DIR / "meta.json"
+STATE = ROOT / "data" / "estado.json"
+LAST_RUN = ROOT / "data" / "ultima_corrida.json"  # qué portales se leyeron bien en esta corrida (no se sube)
 KEEP_INACTIVE_DAYS = 30
-# Campos que la página no usa: se quitan del JSON publicado para que cargue rápido en el celular.
-# (La descripción completa sirve para detectar terraza, calefacción, etc. al leer la ficha, y se
-#  queda en el aviso original.)
-NOT_PUBLISHED = {"source_id", "geo_source", "property_type", "description", "metro_source", "metro_lines",
-                 "area_total_m2", "published_at", "elevator", "pool", "gym", "near_metro"}
+
+# No se guardan: la descripción completa solo sirve para detectar terraza, calefacción, etc.
+# al leer la ficha, y sigue disponible en el aviso original.
+NOT_STORED = {"source_id", "geo_source", "property_type", "description", "metro_source", "metro_lines",
+              "area_total_m2", "published_at", "near_metro"}
+# Solo para el scraper: no van a la página.
+NOT_PUBLISHED = {"key", "last_seen", "active", "detail_fetched", "price_history"}
 CONTROL = {"key", "source", "source_id", "url", "first_seen", "last_seen", "active", "price_history", "also_in"}
 
 
-def load_previous() -> dict[str, dict]:
-    if not LISTINGS.exists():
-        return {}
+# ------------------------------------------------------------------ lectura
+def _read_json(path: Path, default):
     try:
-        return {d["key"]: d for d in json.loads(LISTINGS.read_text(encoding="utf-8"))}
-    except (json.JSONDecodeError, KeyError):
-        return {}
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (FileNotFoundError, json.JSONDecodeError):
+        return default
 
 
+def load_previous() -> dict[str, dict]:
+    """Estado anterior. Si aún no existe data/estado.json, usa el listings.json publicado (versión antigua)."""
+    rows = _read_json(STATE, None)
+    if rows is None:
+        rows = _read_json(LISTINGS, [])
+    return {d["key"]: d for d in rows if isinstance(d, dict) and d.get("key")}
+
+
+# ------------------------------------------------------------------ fusión
 def compact(d: dict) -> dict:
-    """Deja solo lo que usa la página, sin campos vacíos (la página trata la ausencia como 'no informado')."""
+    """Quita campos vacíos o que no se guardan (la página trata la ausencia como 'no informado')."""
     out = {k: v for k, v in d.items()
-           if k not in NOT_PUBLISHED and v is not None and v != "" and v != [] and v != {}
+           if k not in NOT_STORED and v is not None and v != "" and v != [] and v != {}
            and not (k == "detail_fetched" and v is False)}
     if out.get("lat") is not None:
         out["lat"], out["lon"] = round(out["lat"], 5), round(out["lon"], 5)
@@ -85,26 +104,101 @@ def merge(previous: dict[str, dict], fresh: list[dict], ok_sources: set[str], to
 
 
 def mark_duplicates(items: list[dict]) -> None:
-    """Agrupa avisos con la misma huella en distintos portales."""
-    groups: dict[str, list[dict]] = {}
+    """Marca el mismo depto publicado en otro portal (misma comuna, dormitorios, baños, m² y precio).
+
+    Solo se compara cuando el aviso trae baños y m²: sin esos datos hay demasiadas coincidencias falsas.
+    """
+    groups: dict[tuple, list[dict]] = {}
     for d in items:
-        if d.get("fingerprint") and d.get("price_clp") and d.get("bedrooms") is not None:
-            groups.setdefault(d["fingerprint"], []).append(d)
-    for fp, ds in groups.items():
+        d.pop("also_in", None)
+        d.pop("fingerprint", None)
+        if not d.get("active", True):
+            continue
+        if None in (d.get("comuna"), d.get("bedrooms"), d.get("bathrooms"), d.get("area_useful_m2"), d.get("price_clp")):
+            continue
+        k = (d["comuna"], d["bedrooms"], d["bathrooms"], round(d["area_useful_m2"]), round(d["price_clp"] / 10_000))
+        groups.setdefault(k, []).append(d)
+    for ds in groups.values():
+        sources = {d["source"] for d in ds}
+        if len(sources) < 2 or len(ds) > 2 * len(sources):  # grupos grandes = coincidencia, no duplicado
+            continue
         for d in ds:
-            # mismo depto publicado en otros portales: se guarda el link de cada uno
-            others = [{"source": o["source"], "url": o["url"]} for o in ds if o["source"] != d["source"]]
-            if others:
-                d["also_in"] = others
-            else:
-                d.pop("also_in", None)
+            others, seen = [], set()
+            for o in ds:
+                if o["source"] != d["source"] and o["source"] not in seen:
+                    seen.add(o["source"])
+                    others.append({"source": o["source"], "url": o["url"]})
+            d["also_in"] = others
+            d["fingerprint"] = "-".join(str(x) for x in (d["comuna"], d["bedrooms"], d["bathrooms"],
+                                                         round(d["area_useful_m2"]), round(d["price_clp"] / 10_000)))
 
 
+def fix_price(d: dict) -> None:
+    """Corrige precios mal escritos por quien publica (pasa a menudo en Yapo y Chilepropiedades):
+    "$ 19" es UF 19, "$ 450" es $450.000. Montos imposibles para un arriendo quedan sin precio
+    (y no se muestran)."""
+    p, cur = d.get("price"), d.get("currency") or "CLP"
+    if not p:
+        return
+    if cur == "CLP":
+        if p < 100:
+            d["currency"] = "UF"
+        elif p < 2_000:
+            d["price"] = p * 1_000
+        elif p < 60_000 or p > 15_000_000:
+            d["price"] = d["price_clp"] = None
+    elif cur == "UF" and not (1 <= p <= 400):  # más de 400 UF al mes suele ser un precio de venta
+        d["price"] = d["price_clp"] = None
+
+
+def reprice_uf(items: list[dict], uf: float) -> None:
+    """Corrige precios y pasa los avisos en UF a pesos con la UF del día."""
+    for d in items:
+        fix_price(d)
+        if d.get("price") and d.get("currency") == "UF":
+            d["price_clp"] = int(round(d["price"] * uf))
+        elif d.get("price") and d.get("currency", "CLP") == "CLP":
+            d["price_clp"] = int(round(d["price"]))
+
+
+def publishable(d: dict) -> dict:
+    out = {k: v for k, v in d.items() if k not in NOT_PUBLISHED}
+    if out.get("currency") != "UF":  # en pesos basta price_clp
+        out.pop("currency", None)
+        out.pop("price", None)
+    if not out.get("also_in"):
+        out.pop("fingerprint", None)
+    return out
+
+
+def write_all(state: list[dict], meta: dict) -> None:
+    """Escribe el estado completo y la versión liviana que lee la página."""
+    mark_duplicates(state)
+    state.sort(key=lambda d: (not d.get("active", True), d.get("price_clp") or 10**12))
+    STATE.parent.mkdir(parents=True, exist_ok=True)
+    STATE.write_text(json.dumps(state, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    page = [publishable(d) for d in state if d.get("active", True) and d.get("price_clp")]
+    LISTINGS.write_text(json.dumps(page, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    meta["total"] = len(state)
+    meta["active"] = len(page)
+    META.write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
+    log.info("Escrito %s (%s avisos activos, %.1f MB)", LISTINGS, len(page), LISTINGS.stat().st_size / 1e6)
+
+
+def current_uf(previous_meta: dict) -> float:
+    uf = uf_value()
+    if _UF_CACHE.get("fallback") and previous_meta.get("uf"):
+        uf = float(previous_meta["uf"])  # sin conexión a mindicador.cl: la última UF conocida
+    return uf
+
+
+# ------------------------------------------------------------------ principal
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--sources", nargs="*", default=list(SOURCES))
     ap.add_argument("--max-pages", type=int)
     ap.add_argument("--max-details", type=int)
+    ap.add_argument("--detail-minutes", type=float, help="minutos máximos leyendo fichas por portal (en tu computador puede ser más)")
     ap.add_argument("--delay", type=float, default=2.0, help="segundos mínimos entre requests (o el Crawl-delay del sitio si es mayor)")
     args = ap.parse_args(argv)
 
@@ -114,7 +208,7 @@ def main(argv=None):
     client = PoliteClient(min_delay=args.delay, max_delay=args.delay * 1.8)
 
     previous = load_previous()
-    previous = {k: v for k, v in previous.items() if "EJEMPLO" not in v.get("source_id", "")}  # datos de muestra
+    previous_meta = _read_json(META, {})
     fresh, report, ok_sources = [], {}, set()
     for name in args.sources:
         cls = SOURCES[name]
@@ -124,12 +218,15 @@ def main(argv=None):
             src.max_pages = args.max_pages
         if args.max_details is not None:
             src.max_details = args.max_details
+        if args.detail_minutes:
+            src.detail_budget_s = args.detail_minutes * 60
+            src.max_details = max(src.max_details, int(args.detail_minutes * 20))
         before = dict(client.stats)
         try:
             items = src.run()
         except Exception as e:  # noqa: BLE001
             log.exception("[%s] falló: %s", name, e)
-            report[name] = {"ok": False, "error": str(e)[:300]}
+            report[name] = {"ok": False, "label": cls.label, "error": str(e)[:300]}
             continue
         items = [it for it in items if (it.comuna or it.lat is not None) and it.price]  # RM y con precio
         fresh.extend(it.to_dict() for it in items)
@@ -143,26 +240,27 @@ def main(argv=None):
                         "(pasa con los servidores de GitHub; corre actualizar_datos.bat en tu computador)", name)
         report[name] = {"ok": ok, "label": src.label, "listings": len(items),
                         "with_detail": sum(1 for it in items if it.detail_fetched or it.key in known),
-                        **{k: client.stats[k] - before[k] for k in client.stats}}
+                        "date": today, **{k: client.stats[k] - before[k] for k in client.stats}}
         log.info("[%s] %s avisos", name, len(items))
     client.close()
 
     merged = merge(previous, fresh, ok_sources, today)
-    mark_duplicates(merged)
     metro_data = metro.load(refresh=True)
     metro.annotate(merged, metro_data)
     merged = [compact(d) for d in merged]
-    merged.sort(key=lambda d: (not d.get("active", True), d.get("price_clp") or 10**12))
-    LISTINGS.write_text(json.dumps(merged, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-    META.write_text(json.dumps({
+    uf = current_uf(previous_meta)
+    reprice_uf(merged, uf)
+    # el resumen conserva el último reporte de los portales que no se leyeron en esta corrida
+    sources_report = {**previous_meta.get("sources", {}), **{k: v for k, v in report.items() if v.get("ok") or k not in previous_meta.get("sources", {})}}
+    LAST_RUN.parent.mkdir(parents=True, exist_ok=True)
+    LAST_RUN.write_text(json.dumps({"date": today, "sources_ok": sorted(k for k, v in report.items() if v.get("ok"))}),
+                        encoding="utf-8")
+    write_all(merged, {
         "updated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-        "uf": uf_value(),
-        "total": len(merged),
-        "active": sum(1 for d in merged if d.get("active", True)),
-        "sources": report,
+        "uf": uf,
+        "sources": sources_report,
         "metro_stations": len(metro_data.get("stations", [])),
-    }, ensure_ascii=False, indent=2), encoding="utf-8")
-    log.info("Escrito %s (%s avisos)", LISTINGS, len(merged))
+    })
 
 
 if __name__ == "__main__":

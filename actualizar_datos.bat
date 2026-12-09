@@ -11,6 +11,8 @@ setlocal
 cd /d "%~dp0"
 set "VENV=%LOCALAPPDATA%\arriendo-santiago\venv"
 set "VPY=%VENV%\Scripts\python.exe"
+set "TMPD=%TEMP%\arriendo-santiago"
+if not exist "%TMPD%" mkdir "%TMPD%"
 
 if exist "%VPY%" goto :deps
 
@@ -31,24 +33,50 @@ if errorlevel 1 goto :fail
 
 echo.
 echo Bajando la ultima version de GitHub...
-git pull --rebase --autostash
+REM Deja la carpeta igual a GitHub (descarta datos a medio subir de una corrida anterior).
+REM Si cambiaste codigo a mano, subelo antes con subir_cambios.bat.
+if exist ".git\rebase-merge" git rebase --abort
+if exist ".git\rebase-apply" git rebase --abort
+git fetch -q origin main
+if errorlevel 1 goto :fail
+git reset -q --hard origin/main
 if errorlevel 1 goto :fail
 
 echo.
-echo Leyendo Portal Inmobiliario y Yapo. Tarda entre 1 y 3 horas: deja el computador encendido.
-"%VPY%" -m scraper.run --sources portalinmobiliario yapo
+echo Leyendo Portal Inmobiliario y Yapo. Tarda entre 3 y 6 horas: deja el computador encendido.
+REM En el computador no hay limite de 6 horas: se leen mas fichas (gastos comunes, mapa, equipamiento).
+"%VPY%" -m scraper.run --sources portalinmobiliario yapo --detail-minutes 150
 if errorlevel 1 goto :fail
 
-git add docs/data
+echo.
+echo Juntando con los datos que ya estan en GitHub...
+set /a INTENTO=0
+:subir
+set /a INTENTO+=1
+git fetch -q origin main
+git show origin/main:data/estado.json > "%TMPD%\remoto_estado.json" 2>nul
+if errorlevel 1 git show origin/main:docs/data/listings.json > "%TMPD%\remoto_estado.json"
+git show origin/main:docs/data/meta.json > "%TMPD%\remoto_meta.json"
+"%VPY%" -m scraper.combine "%TMPD%\remoto_estado.json" "%TMPD%\remoto_meta.json"
+if errorlevel 1 goto :fail
+git reset -q origin/main
+git add docs/data data
 git diff --cached --quiet
 if not errorlevel 1 (
   echo Sin cambios en los avisos.
   goto :end
 )
 git commit -q -m "datos: actualizacion desde el computador"
-git pull --rebase --autostash
-git push
-if errorlevel 1 goto :fail
+git push -q origin HEAD:main
+if not errorlevel 1 goto :ok
+if %INTENTO% lss 3 (
+  echo GitHub recibio otros datos recien; vuelvo a juntar...
+  timeout /t 10 /nobreak >nul
+  goto :subir
+)
+goto :fail
+
+:ok
 echo.
 echo Listo. La pagina se actualiza en un par de minutos.
 goto :end
