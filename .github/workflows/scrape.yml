@@ -1,4 +1,4 @@
-name: Scraping semanal de arriendos
+name: Scraping semanal (arriendos y autos)
 
 on:
   schedule:
@@ -16,6 +16,10 @@ on:
         default: ""
       max_details:
         description: "Máx. fichas completas por fuente (vacío = por defecto; 0 = solo listados)"
+        required: false
+        default: ""
+      autos:
+        description: "Portales de autos (chileautos yapo mercadolibre autocorp derco; vacío = chileautos autocorp derco)"
         required: false
         default: ""
       snapshot:
@@ -63,6 +67,19 @@ jobs:
           if [ "${{ inputs.snapshot }}" = "true" ]; then ARGS="$ARGS --max-pages 2 --max-details 3"; fi
           python -m scraper.run $ARGS
 
+      - name: Scraping de autos
+        if: ${{ !inputs.sources || inputs.autos }}
+        continue-on-error: true   # si un portal de autos falla, igual se publican los arriendos
+        env:
+          SAVE_HTML_DIR: ${{ inputs.snapshot && 'snapshots' || '' }}
+        run: |
+          # Yapo y Mercado Libre bloquean a GitHub: se leen desde tu computador.
+          # Aquí se intentan Chileautos y los sitios de automotoras (si bloquean, quedan los datos anteriores).
+          ARGS="--sources chileautos autocorp derco"
+          if [ -n "${{ inputs.autos }}" ]; then ARGS="--sources ${{ inputs.autos }}"; fi
+          if [ "${{ inputs.snapshot }}" = "true" ]; then ARGS="$ARGS --max-pages 2 --max-details 3"; fi
+          python -m scraper.autos.run $ARGS
+
       - name: Subir HTML crudo
         if: ${{ inputs.snapshot }}
         uses: actions/upload-artifact@v4
@@ -83,8 +100,14 @@ jobs:
               || git show origin/main:docs/data/listings.json > /tmp/remoto_estado.json
             git show origin/main:docs/data/meta.json > /tmp/remoto_meta.json
             python -m scraper.combine /tmp/remoto_estado.json /tmp/remoto_meta.json
+            echo "[]" > /tmp/autos_estado.json; echo "{}" > /tmp/autos_meta.json
+            git show origin/main:data/autos_estado.json > /tmp/autos_estado.json 2>/dev/null || true
+            git show origin/main:docs/autos/data/meta.json > /tmp/autos_meta.json 2>/dev/null || true
+            if [ -f data/autos_ultima_corrida.json ]; then
+              python -m scraper.autos.run combine /tmp/autos_estado.json /tmp/autos_meta.json
+            fi
             git reset -q origin/main
-            git add docs/data data
+            git add docs/data docs/autos/data data
             if git diff --cached --quiet; then echo "Sin cambios"; exit 0; fi
             git commit -q -m "datos: actualización $(date -u +%F)"
             if git push -q origin HEAD:main; then exit 0; fi

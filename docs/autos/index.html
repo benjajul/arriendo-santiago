@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="es-CL">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Autos · nuevos y usados de varios portales en un solo lugar</title>
+  <meta name="description" content="Autos nuevos, seminuevos y usados de Chileautos, Yapo, Mercado Libre y automotoras en una sola búsqueda, con precio de referencia, kilometraje por año y costo de transferencia.">
+  <meta name="theme-color" content="#ffffff">
+  <meta property="og:title" content="Autos · varios portales, una sola búsqueda">
+  <meta property="og:description" content="Compara autos de varios portales y ve si el precio está sobre o bajo el de autos parecidos.">
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="autos.css">
+</head>
+<body data-view="list" class="autos">
+<a class="skip" href="#results">Saltar a los resultados</a>
+
+<!-- ============================== CABECERA ============================== -->
+<header class="topbar">
+  <a class="brand" href="./" aria-label="Autos, inicio">
+    <svg class="logo" viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#252B31"/><path d="M6 20v-4l3-5h12l4 5h1v4z" fill="#fff"/><circle cx="11" cy="21" r="3" fill="#E45B3B" stroke="#252B31" stroke-width="2"/><circle cx="21" cy="21" r="3" fill="#E45B3B" stroke="#252B31" stroke-width="2"/></svg>
+    <span class="brand-text"><b>Autos</b><small>Varios portales, una sola búsqueda</small></span>
+  </a>
+  <nav class="sections" aria-label="Secciones">
+    <a href="../">Arriendos</a>
+    <a href="./" aria-current="page">Autos</a>
+  </nav>
+  <form class="search" role="search" id="search-form">
+    <label for="f-q" class="sr-only">Buscar en los avisos</label>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+    <input id="f-q" type="search" placeholder="Yaris, CX-5 diésel, único dueño…" autocomplete="off" enterkeyhint="search">
+    <button type="submit" class="search-btn">Buscar</button>
+  </form>
+</header>
+
+<div class="layout">
+  <!-- ============================== FILTROS ============================== -->
+  <aside id="filters" class="filters" aria-label="Filtros">
+    <div class="filters-head">
+      <h2>Filtros</h2>
+      <button type="button" id="reset" class="link">Limpiar</button>
+      <button type="button" class="icon-btn close-filters" aria-label="Cerrar filtros">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+
+    <div class="filters-body">
+      <!-- 1. Presupuesto -->
+      <section class="f-group" aria-labelledby="g-budget">
+        <h3 id="g-budget">Presupuesto</h3>
+        <div class="pair">
+          <label><span>Desde</span><input id="f-pmin" type="text" inputmode="numeric" placeholder="$ 0"></label>
+          <label><span>Hasta</span><input id="f-pmax" type="text" inputmode="numeric" placeholder="Sin límite"></label>
+        </div>
+        <label class="check"><input id="f-total" type="checkbox">
+          <span>Comparar por costo de compra <small class="hint block">Precio + impuesto de transferencia (1,5 %) + inscripción en el Registro Civil.</small></span></label>
+        <label class="check"><input id="f-below" type="checkbox">
+          <span>Solo bajo el precio de referencia <small class="hint block">Más baratos que la mediana de autos de la misma marca, modelo y año.</small></span></label>
+      </section>
+
+      <!-- 2. El auto -->
+      <section class="f-group" aria-labelledby="g-car">
+        <h3 id="g-car">El auto</h3>
+        <div class="sub-label">Marcas <span id="brand-count" class="count"></span></div>
+        <div id="brand-chips" class="chips"></div>
+        <input id="f-brand-q" class="input" type="search" placeholder="Buscar marca" autocomplete="off" aria-label="Buscar marca">
+        <div id="f-brand" class="checklist" role="group" aria-label="Marcas"></div>
+        <label><span>Modelo</span>
+          <input id="f-model-q" list="models-dl" placeholder="Escribe un modelo" autocomplete="off">
+        </label>
+        <datalist id="models-dl"></datalist>
+        <div id="model-chips" class="chips"></div>
+        <div class="pair">
+          <label><span>Año desde</span><input id="f-ymin" type="number" min="1970" max="2030" inputmode="numeric" placeholder="1990"></label>
+          <label><span>Año hasta</span><input id="f-ymax" type="number" min="1970" max="2030" inputmode="numeric" placeholder="2027"></label>
+        </div>
+        <label><span>Kilometraje hasta</span>
+          <select id="f-kmmax">
+            <option value="">Cualquiera</option>
+            <option value="10000">10.000 km</option>
+            <option value="30000">30.000 km</option>
+            <option value="50000">50.000 km</option>
+            <option value="80000">80.000 km</option>
+            <option value="100000">100.000 km</option>
+            <option value="150000">150.000 km</option>
+            <option value="200000">200.000 km</option>
+          </select>
+        </label>
+        <div class="sub-label" id="cond-label">Estado</div>
+        <div class="seg" data-seg="f-cond" role="radiogroup" aria-labelledby="cond-label">
+          <button type="button" data-v="">Todos</button><button type="button" data-v="nuevo">Nuevo</button><button type="button" data-v="seminuevo">Seminuevo</button><button type="button" data-v="usado">Usado</button>
+        </div>
+        <input id="f-cond" type="hidden">
+        <div class="sub-label" id="tr-label">Transmisión</div>
+        <div class="seg" data-seg="f-trans" role="radiogroup" aria-labelledby="tr-label">
+          <button type="button" data-v="">Todas</button><button type="button" data-v="automática">Automática</button><button type="button" data-v="manual">Manual</button>
+        </div>
+        <input id="f-trans" type="hidden">
+        <div class="sub-label">Combustible</div>
+        <div class="toggles" role="group" aria-label="Combustible" id="f-fuel">
+          <label><input type="checkbox" value="bencina"><span>Bencina</span></label>
+          <label><input type="checkbox" value="diésel"><span>Diésel</span></label>
+          <label><input type="checkbox" value="híbrido"><span>Híbrido</span></label>
+          <label><input type="checkbox" value="híbrido enchufable"><span>Híbrido enchufable</span></label>
+          <label><input type="checkbox" value="eléctrico"><span>Eléctrico</span></label>
+        </div>
+        <div class="sub-label">Carrocería</div>
+        <div class="toggles" role="group" aria-label="Carrocería" id="f-body">
+          <label><input type="checkbox" value="hatchback"><span>Hatchback</span></label>
+          <label><input type="checkbox" value="sedán"><span>Sedán</span></label>
+          <label><input type="checkbox" value="suv"><span>SUV</span></label>
+          <label><input type="checkbox" value="pick-up"><span>Camioneta</span></label>
+          <label><input type="checkbox" value="station wagon"><span>Station wagon</span></label>
+          <label><input type="checkbox" value="minivan"><span>Minivan</span></label>
+          <label><input type="checkbox" value="coupé"><span>Coupé</span></label>
+          <label><input type="checkbox" value="furgón"><span>Furgón</span></label>
+        </div>
+        <label class="check"><input id="f-4x4" type="checkbox"> Tracción 4x4 o integral</label>
+      </section>
+
+      <!-- 3. Historia y condiciones de venta -->
+      <section class="f-group" aria-labelledby="g-hist">
+        <h3 id="g-hist">Historia y venta</h3>
+        <div class="toggles" role="group" aria-label="El aviso dice">
+          <label><input type="checkbox" data-bool="single_owner"><span>Único dueño</span></label>
+          <label><input type="checkbox" data-bool="maintenance_ok"><span>Mantenciones al día</span></label>
+          <label><input type="checkbox" data-bool="papers_ok"><span>Papeles al día</span></label>
+          <label><input type="checkbox" data-bool="no_crash"><span>Sin choques</span></label>
+          <label><input type="checkbox" data-bool="warranty"><span>Con garantía</span></label>
+          <label><input type="checkbox" data-bool="financing"><span>Financiamiento</span></label>
+          <label><input type="checkbox" data-bool="trade_in"><span>Recibe tu auto</span></label>
+        </div>
+        <div class="sub-label" id="seller-label">Vende</div>
+        <div class="seg" data-seg="f-seller" role="radiogroup" aria-labelledby="seller-label">
+          <button type="button" data-v="">Todos</button><button type="button" data-v="particular">Particular</button><button type="button" data-v="automotora">Automotora</button>
+        </div>
+        <input id="f-seller" type="hidden">
+      </section>
+
+      <!-- 4. Equipamiento (plegable) -->
+      <details class="f-group fold" id="g-equip">
+        <summary><h3>Equipamiento</h3> <span class="group-badge" data-group="g-equip" hidden></span></summary>
+        <div class="toggles" role="group" aria-label="Equipamiento">
+          <label><input type="checkbox" data-bool="air_conditioning"><span>Aire acondicionado</span></label>
+          <label><input type="checkbox" data-bool="rear_camera"><span>Cámara de retroceso</span></label>
+          <label><input type="checkbox" data-bool="parking_sensors"><span>Sensores de estacionamiento</span></label>
+          <label><input type="checkbox" data-bool="carplay"><span>CarPlay / Android Auto</span></label>
+          <label><input type="checkbox" data-bool="leather"><span>Tapiz de cuero</span></label>
+          <label><input type="checkbox" data-bool="sunroof"><span>Techo solar</span></label>
+          <label><input type="checkbox" data-bool="alloy_wheels"><span>Llantas de aleación</span></label>
+        </div>
+      </details>
+
+      <!-- 5. Más opciones (plegable) -->
+      <details class="f-group fold" id="g-more">
+        <summary><h3>Más opciones</h3> <span class="group-badge" data-group="g-more" hidden></span></summary>
+        <label><span>Región</span><select id="f-region"><option value="">Todo Chile</option></select></label>
+        <label class="check"><input id="f-new" type="checkbox"> Solo avisos nuevos de esta semana</label>
+        <label class="check"><input id="f-catalog" type="checkbox" checked>
+          <span>Incluir modelos 0 km de catálogo <small class="hint block">Precios de lista "desde" publicados por las marcas, para comparar con usados.</small></span></label>
+        <label class="check"><input id="f-unknown" type="checkbox" checked>
+          <span>Incluir avisos que no informan un dato filtrado <small class="hint block">Si lo desmarcas, un filtro como "Único dueño" deja fuera los avisos que no lo dicen.</small></span></label>
+        <label class="check"><input id="f-dedup" type="checkbox" checked>
+          <span>Mostrar una sola vez los autos publicados en más de un portal</span></label>
+        <label><span>Portal</span><select id="f-source"><option value="">Todos</option></select></label>
+      </details>
+    </div>
+
+    <div class="filters-foot">
+      <button type="button" class="btn primary close-filters" id="apply-mobile">Ver resultados</button>
+    </div>
+  </aside>
+
+  <!-- ============================== RESULTADOS ============================== -->
+  <main class="results" id="results" tabindex="-1">
+    <div class="results-head">
+      <div class="results-title">
+        <h1 id="count" aria-live="polite">Cargando autos…</h1>
+        <p id="meta" class="meta"></p>
+      </div>
+      <div class="results-tools">
+        <button type="button" id="open-filters" class="btn ghost filters-btn">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
+          Filtros <span id="filters-badge" class="badge" hidden></span>
+        </button>
+        <label class="sort"><span class="sr-only">Ordenar por</span>
+          <select id="sort">
+            <option value="price">Menor precio</option>
+            <option value="-price">Mayor precio</option>
+            <option value="deal">Más bajo su precio de referencia</option>
+            <option value="km">Menos kilómetros</option>
+            <option value="-year">Más nuevos</option>
+            <option value="kmy">Menos km por año</option>
+            <option value="-first_seen">Publicados recientemente</option>
+          </select>
+        </label>
+        <button type="button" id="open-guide" class="btn ghost">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h11"/></svg>
+          Antes de comprar
+        </button>
+      </div>
+    </div>
+    <div class="active-row">
+      <div id="active-chips" class="active-chips"></div>
+    </div>
+    <p id="notice" class="notice" hidden></p>
+
+    <div class="stage">
+      <div class="list-pane">
+        <div id="list" class="grid" aria-busy="true"></div>
+        <button type="button" id="more" class="btn ghost more-btn" hidden>Mostrar más autos</button>
+      </div>
+    </div>
+
+    <footer class="foot">
+      <p><b>Avisos recopilados semanalmente</b> desde <span id="foot-sources">Chileautos, Yapo, Mercado Libre y sitios de automotoras</span>. <span id="foot-updated"></span></p>
+      <p>Confirma precio, kilometraje y estado en la publicación original y revisa los papeles del auto antes de pagar.</p>
+      <p>"No informado" significa que el aviso no entrega ese dato. El precio de referencia es la mediana de los avisos de la misma marca, modelo y año reunidos aquí; no es una tasación.</p>
+      <p><a href="https://github.com/benjajul/arriendo-santiago" rel="noopener">Código en GitHub</a></p>
+    </footer>
+  </main>
+</div>
+
+<!-- Comparación (hasta 3 autos) -->
+<div id="compare-bar" class="compare-bar" hidden>
+  <span id="compare-count"></span>
+  <button type="button" class="link" id="compare-clear">Quitar todos</button>
+  <button type="button" class="btn primary" id="compare-open">Comparar</button>
+</div>
+<dialog id="compare-dialog" class="compare-dialog" aria-labelledby="compare-title">
+  <div class="dialog-head">
+    <h2 id="compare-title">Comparar autos</h2>
+    <button type="button" class="icon-btn" id="compare-close" aria-label="Cerrar comparación">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+    </button>
+  </div>
+  <div id="compare-body" class="compare-body"></div>
+</dialog>
+
+<!-- Guía de compra -->
+<dialog id="guide-dialog" class="compare-dialog guide" aria-labelledby="guide-title">
+  <div class="dialog-head">
+    <h2 id="guide-title">Antes de comprar un auto usado</h2>
+    <button type="button" class="icon-btn" id="guide-close" aria-label="Cerrar guía">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+    </button>
+  </div>
+  <div class="compare-body guide-body">
+    <p class="lead">Revisa esto con la patente del auto antes de pagar. Son trámites en línea y la mayoría son gratis o cuestan poco.</p>
+    <ol class="steps">
+      <li><b>Certificado de anotaciones vigentes</b>
+        <p>Muestra el dueño actual y los anteriores, y si el auto tiene prendas, embargos o prohibiciones. El vendedor debe ser quien aparece como dueño. Se pide en línea con la patente.</p>
+        <a href="https://www.chileatiende.gob.cl/fichas/3370" rel="noopener" target="_blank">Cómo pedirlo en ChileAtiende</a></li>
+      <li><b>Multas impagas</b>
+        <p>Las multas empadronadas (por ejemplo, de cámaras) quedan asociadas a la patente, y sin pagarlas no se renueva el permiso de circulación.</p>
+        <a href="https://www.chileatiende.gob.cl/fichas/3439" rel="noopener" target="_blank">Certificado de multas no pagadas</a></li>
+      <li><b>Revisión técnica, permiso de circulación y SOAP vigentes</b>
+        <p>Sin ellos el auto no puede circular. Pide los documentos y revisa las fechas.</p>
+        </li>
+      <li><b>Tasación fiscal del SII</b>
+        <p>El impuesto de transferencia es 1,5 % del mayor valor entre el precio de venta y la tasación fiscal. Con ella sabes el impuesto real.</p>
+        <a href="https://www.chileatiende.gob.cl/fichas/13438" rel="noopener" target="_blank">Consultar la tasación fiscal</a></li>
+      <li><b>Historial del auto</b>
+        <p>Kilometraje registrado en revisiones técnicas, número de dueños, siniestros y si fue de flota. Hay informes pagados como Autofact.</p></li>
+      <li><b>Revisión mecánica</b>
+        <p>Llévalo a un mecánico de confianza o a un taller de la marca antes de cerrar el trato. Pide el libro de mantenciones.</p></li>
+      <li><b>Transferencia</b>
+        <p>Se hace ante notario o en el Registro Civil. Hasta que se inscribe a tu nombre, el auto sigue siendo del vendedor.</p>
+        <a href="https://www.chileatiende.gob.cl/fichas/3409" rel="noopener" target="_blank">Transferencia de vehículos, ChileAtiende</a></li>
+    </ol>
+    <section class="calc" aria-labelledby="calc-title">
+      <h3 id="calc-title">Costo de la transferencia</h3>
+      <div class="pair">
+        <label><span>Precio de venta</span><input id="calc-price" type="text" inputmode="numeric" placeholder="$ 8.000.000"></label>
+        <label><span>Tasación fiscal (opcional)</span><input id="calc-tax" type="text" inputmode="numeric" placeholder="$ 0"></label>
+      </div>
+      <p id="calc-out" class="calc-out" aria-live="polite">Escribe el precio para ver el costo.</p>
+    </section>
+  </div>
+</dialog>
+
+<div class="scrim" hidden></div>
+
+<script src="app.js" defer></script>
+</body>
+</html>

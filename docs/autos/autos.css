@@ -1,0 +1,42 @@
+/* Autos: lo propio de esta página. Base, colores y componentes vienen de ../style.css */
+
+/* precio frente a autos parecidos */
+.deal { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 650; padding: 2px 8px; border-radius: 5px; background: var(--bg); color: var(--muted); }
+.deal.low { background: var(--ok-soft); color: var(--ok); }
+.deal.high { background: var(--accent-soft); color: #8F2F18; }
+.deal small { font-weight: 400; }
+.title .ver { color: var(--muted); font-weight: 400; }
+.kmy { font-size: 12.5px; color: var(--muted); margin-top: -3px; font-variant-numeric: tabular-nums; }
+.kmy b { color: var(--ink); font-weight: 600; }
+.kmy .warn { color: #8F2F18; font-weight: 600; }
+.seller { font-size: 13px; color: var(--muted); }
+.seller b { color: var(--ink); font-weight: 600; }
+.tag.cond-nuevo { background: var(--ink); color: #fff; }
+.tag.cond-seminuevo { background: var(--surface); color: var(--ink); }
+.photo .tag + .tag { left: auto; right: 8px; }
+.feat.good { background: var(--ok-soft); color: var(--ok); font-weight: 600; }
+.feat.bad { background: var(--accent-soft); color: #8F2F18; font-weight: 600; }
+
+/* guía de compra */
+.guide { width: min(720px, calc(100vw - 24px)); }
+.guide-body { padding: 14px 20px 22px; }
+.guide .lead { margin: 0 0 12px; color: var(--muted); max-width: 64ch; }
+.steps { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 12px; }
+.steps li { padding-left: 4px; }
+.steps li::marker { font-weight: 700; color: var(--accent-ink); }
+.steps p { margin: 2px 0 2px; color: var(--muted); max-width: 64ch; }
+.steps a { font-weight: 600; font-size: 13.5px; }
+.calc { margin-top: 18px; padding: 14px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg); display: flex; flex-direction: column; gap: 10px; }
+.calc h3 { font-size: 15px; }
+.calc label { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; color: var(--muted); }
+.calc input { height: 38px; padding: 0 10px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--surface); font-size: 14px; color: var(--ink); width: 100%; min-width: 0; }
+.calc input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.calc-out { margin: 0; font-variant-numeric: tabular-nums; }
+.calc-out b { font-size: 18px; }
+.calc-out small { display: block; color: var(--muted); margin-top: 2px; }
+
+@media (max-width: 900px) {
+  .autos .results-tools { grid-template-columns: auto 1fr; }
+  .autos #open-guide { justify-self: end; }
+}
+@media (max-width: 400px) { .autos #open-guide { padding: 0 10px; } }

@@ -1,8 +1,10 @@
 @echo off
 REM ============================================================
-REM  Actualiza los avisos de Portal Inmobiliario y Yapo desde
-REM  este computador y los publica en la pagina.
-REM  (Esos portales bloquean a los servidores de GitHub.)
+REM  Actualiza desde este computador los avisos que GitHub no
+REM  puede leer (esos portales bloquean a sus servidores):
+REM   - arriendos: Portal Inmobiliario y Yapo
+REM   - autos: Yapo, Mercado Libre, Chileautos y automotoras
+REM  y los publica en la pagina.
 REM
 REM  Doble clic para correrlo a mano. La tarea programada lo
 REM  llama con el parametro "auto" (sin pausas al final).
@@ -43,10 +45,16 @@ git reset -q --hard origin/main
 if errorlevel 1 goto :fail
 
 echo.
-echo Leyendo Portal Inmobiliario y Yapo. Tarda entre 3 y 6 horas: deja el computador encendido.
+echo Leyendo arriendos de Portal Inmobiliario y Yapo. Tarda entre 3 y 6 horas: deja el computador encendido.
 REM En el computador no hay limite de 6 horas: se leen mas fichas (gastos comunes, mapa, equipamiento).
 "%VPY%" -m scraper.run --sources portalinmobiliario yapo --detail-minutes 150
 if errorlevel 1 goto :fail
+
+echo.
+echo Leyendo autos (Yapo, Mercado Libre, Chileautos y automotoras). Tarda entre 3 y 5 horas.
+REM Si falla un portal de autos, igual se publican los arriendos.
+"%VPY%" -m scraper.autos.run --detail-minutes 40
+if errorlevel 1 echo Aviso: hubo un problema con los autos; se publican los arriendos igual.
 
 echo.
 echo Juntando con los datos que ya estan en GitHub...
@@ -59,8 +67,13 @@ if errorlevel 1 git show origin/main:docs/data/listings.json > "%TMPD%\remoto_es
 git show origin/main:docs/data/meta.json > "%TMPD%\remoto_meta.json"
 "%VPY%" -m scraper.combine "%TMPD%\remoto_estado.json" "%TMPD%\remoto_meta.json"
 if errorlevel 1 goto :fail
+echo []> "%TMPD%\autos_estado.json"
+echo {}> "%TMPD%\autos_meta.json"
+git show origin/main:data/autos_estado.json > "%TMPD%\autos_estado.json" 2>nul
+git show origin/main:docs/autos/data/meta.json > "%TMPD%\autos_meta.json" 2>nul
+if exist "data\autos_ultima_corrida.json" "%VPY%" -m scraper.autos.run combine "%TMPD%\autos_estado.json" "%TMPD%\autos_meta.json"
 git reset -q origin/main
-git add docs/data data
+git add docs/data docs/autos/data data
 git diff --cached --quiet
 if not errorlevel 1 (
   echo Sin cambios en los avisos.

@@ -10,9 +10,9 @@ import logging
 import random
 import time
 from urllib.parse import urlparse
-from urllib.robotparser import RobotFileParser
-
 import httpx
+
+from .robots import Robots
 
 log = logging.getLogger(__name__)
 
@@ -20,6 +20,8 @@ USER_AGENT = (
     "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) "
     "Chrome/130.0 Safari/537.36 arriendos-santiago-bot (+https://github.com/benjajul/arriendo-santiago)"
 )
+BOT_NAME = "arriendos-santiago-bot"   # nombre con el que nos buscamos en los robots.txt
+MAX_BLOCKED_IN_A_ROW = 3              # tras 3 bloqueos seguidos, el sitio se deja para la próxima corrida
 
 
 class PoliteClient:
@@ -27,7 +29,8 @@ class PoliteClient:
                  respect_robots: bool = True):
         self.min_delay, self.max_delay = min_delay, max_delay
         self.respect_robots = respect_robots
-        self._robots: dict[str, RobotFileParser] = {}
+        self._robots: dict[str, Robots] = {}
+        self._blocked_row: dict[str, int] = {}
         self._last = 0.0
         self.client = httpx.Client(
             headers={
@@ -45,27 +48,27 @@ class PoliteClient:
     def allowed(self, url: str) -> bool:
         if not self.respect_robots:
             return True
+        return self.robots(url).can_fetch(url)
+
+    def robots(self, url: str) -> Robots:
         host = urlparse(url)
         base = f"{host.scheme}://{host.netloc}"
         if base not in self._robots:
-            rp = RobotFileParser()
+            text = ""
             try:
                 r = self.client.get(base + "/robots.txt")
-                rp.parse(r.text.splitlines() if r.status_code == 200 else [])
+                text = r.text if r.status_code == 200 else ""
             except httpx.HTTPError:
-                rp.parse([])
-            self._robots[base] = rp
-        return self._robots[base].can_fetch(USER_AGENT, url)
+                pass
+            self._robots[base] = Robots(text, BOT_NAME, USER_AGENT)
+        return self._robots[base]
 
     # -------------------------------------------------------------- get
     def crawl_delay(self, url: str) -> float:
         """Crawl-delay que pide el sitio en su robots.txt (0 si no pide)."""
         host = urlparse(url)
         rp = self._robots.get(f"{host.scheme}://{host.netloc}")
-        try:
-            return float(rp.crawl_delay(USER_AGENT) or 0) if rp else 0.0
-        except (TypeError, ValueError):
-            return 0.0
+        return float(rp.crawl_delay or 0) if rp else 0.0
 
     def _wait(self, url: str = ""):
         delay = random.uniform(self.min_delay, self.max_delay)
@@ -76,6 +79,9 @@ class PoliteClient:
         self._last = time.monotonic()
 
     def get(self, url: str, retries: int = 3, **kw) -> httpx.Response | None:
+        host = urlparse(url).netloc
+        if self._blocked_row.get(host, 0) >= MAX_BLOCKED_IN_A_ROW:
+            return None  # el sitio nos está bloqueando: no insistir en esta corrida
         if not self.allowed(url):
             log.warning("robots.txt no permite %s", url)
             return None
@@ -90,9 +96,16 @@ class PoliteClient:
                 time.sleep(5 * attempt)
                 continue
             if r.status_code == 200:
+                self._blocked_row[host] = 0
                 return r
             if r.status_code in (403, 429, 503):
                 self.stats["blocked"] += 1
+                if r.status_code == 403:
+                    self._blocked_row[host] = self._blocked_row.get(host, 0) + 1
+                    if self._blocked_row[host] >= MAX_BLOCKED_IN_A_ROW:
+                        log.warning("%s bloquea esta conexión; se deja para la próxima corrida", host)
+                        return None
+                    break
                 wait = 30 * attempt
                 log.warning("HTTP %s en %s, espero %ss", r.status_code, url, wait)
                 time.sleep(wait)

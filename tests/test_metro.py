@@ -59,3 +59,28 @@ def test_combine_keeps_other_sources_from_github():
                          {"yapo"})
     assert sorted((d["key"], d["price_clp"]) for d in rows) == [("chilepropiedades:9", 2), ("yapo:1", 1)]
     assert meta["sources"]["yapo"]["ok"] and "chilepropiedades" in meta["sources"] and meta["updated_at"] == "2"
+
+
+def test_robots_wildcards():
+    from scraper.robots import Robots
+    txt = """User-agent: ClaudeBot
+Disallow: /
+
+User-agent: *
+Disallow: /*_PriceRange_
+Allow: /*_Desde_
+Allow: /*_JM$
+Disallow: /vehiculos/?*
+Disallow: /_details/*
+Crawl-delay: 20
+Sitemap: https://x.cl/sitemap.xml
+"""
+    r = Robots(txt, "arriendos-santiago-bot")
+    assert r.can_fetch("https://x.cl/arriendo/departamento/providencia-metropolitana/_Desde_49")
+    assert r.can_fetch("https://x.cl/MLC-123-depto-_JM")
+    assert not r.can_fetch("https://x.cl/arriendo/_PriceRange_0-100")
+    assert not r.can_fetch("https://x.cl/vehiculos/?q=toyota")
+    assert r.can_fetch("https://x.cl/vehiculos/detalles/2019-toyota-yaris/CL-AD-1/")
+    assert not r.can_fetch("https://x.cl/_details/abc")
+    assert r.crawl_delay == 20 and r.sitemaps == ["https://x.cl/sitemap.xml"]
+    assert not Robots(txt, "ClaudeBot").can_fetch("https://x.cl/MLC-1-_JM")

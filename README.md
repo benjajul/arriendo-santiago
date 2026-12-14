@@ -1,6 +1,9 @@
-# 🏠 Arriendo Santiago
+# 🏠 Arriendo Santiago · 🚗 Autos
 
-Página: **https://benjajul.github.io/arriendo-santiago/** (después de la primera publicación)
+Página: **https://benjajul.github.io/arriendo-santiago/** (arriendos) y
+**https://benjajul.github.io/arriendo-santiago/autos/** (autos). Ambas comparten
+diseño y se cambia entre ellas con el selector *Arriendos | Autos* de la cabecera.
+Los autos se explican en la [sección 5](#5-autos).
 
 Buscador de arriendos del Gran Santiago que junta avisos de varios portales, extrae
 los datos que importan (dormitorios, m², piso, terraza, lavadora, calefacción,
@@ -143,14 +146,17 @@ scraper/
     yapo.py
     chilepropiedades.py
   run.py             orquesta, fusiona con la corrida anterior, escribe docs/data
+  robots.py          robots.txt con comodines (* y $), como lo leen Google y la RFC 9309
+  autos/             scraper de autos (ver sección 5)
 docs/                ← lo que se publica en GitHub Pages
   index.html, app.js, style.css, favicon.svg
   data/listings.json, data/meta.json, data/metro.json
+  autos/index.html, autos/app.js, autos/autos.css, autos/data/autos.json
 tests/               reglas de texto, metro y parsers de cada portal (HTML real recortado)
 .github/workflows/scrape.yml   scraping semanal
 .github/workflows/deploy.yml   publicación en GitHub Pages
 ver_pagina.bat                 ver la página en tu computador
-actualizar_datos.bat           lee Portal Inmobiliario y Yapo desde tu computador y publica
+actualizar_datos.bat           lee desde tu computador los portales que bloquean a GitHub (arriendos y autos) y publica
 programar_semanal.bat          programa lo anterior los lunes a las 09:00
 ```
 
@@ -195,32 +201,163 @@ set SAVE_HTML_DIR=snapshots && python -m scraper.run --sources yapo --max-pages 
 
 > Antes de la primera corrida, `docs/data/listings.json` está vacío y la página muestra "Los avisos se están reuniendo".
 
-## 3b. La página
+## 3b. La página (rediseño "buscador urbano minimalista", dic. 2026)
 
 Está hecha con HTML, CSS y JavaScript sin frameworks ni compilación: `docs/index.html`, `docs/style.css` y `docs/app.js`. Lee los JSON de `docs/data/` y filtra todo en el navegador.
 
-- **Filtros:** precio (con o sin gastos comunes), varias comunas, dormitorios, baños, m², piso, metro (distancia, líneas, estaciones), equipamiento y cocina. En "Más opciones" están el portal, los avisos nuevos y los duplicados.
-- **Filtros activos:** aparecen como chips arriba de los resultados y se quitan con un clic.
-- **Links compartibles:** la URL guarda todos los filtros y la vista.
-- **Fichas:** precio, gastos comunes, metro más cercano con su línea y los minutos a pie, datos principales y equipamiento. El botón **Ver aviso original** lleva al portal. Si el mismo depto está en otro portal, también se enlaza.
-- **Gastos comunes:** cada ficha muestra el arriendo, los gastos comunes y el total mensual. Se puede filtrar por un máximo de gastos comunes y sumarlos al precio.
-- **Más filtros:**
-  - Lo que tiene el edificio: ascensor, conserjería, piscina, gimnasio, quincho y lavandería.
-  - Trato directo con el dueño.
-  - Orientación (norte, oriente, poniente, sur).
-- **Mapa:**
-  - **Colorear por** precio, precio por m², gastos comunes, dormitorios o portal. La leyenda se calcula con los resultados filtrados y cada clase se oculta o muestra con un clic.
-  - **Mi punto:** un punto de referencia arrastrable (trabajo, universidad) con un radio de 500 m a 5 km. Filtra la lista, muestra la distancia en cada ficha y permite ordenar por cercanía.
-  - **Zona visible:** opción para filtrar también la lista por lo que se ve en el mapa.
-  - **Fichas en el mapa:** al pasar el mouse se ve el precio, y al hacer clic una ventana con foto, gastos comunes, total, datos y link al aviso.
-  - Las estaciones de metro se pueden mostrar u ocultar.
-- **Móvil:** los filtros se abren como una hoja desde abajo con el botón "Ver N resultados". En pantallas anchas quedan fijos al costado.
+**Diseño**
+- **Paleta:** grafito `#252B31`, naranja quemado `#E45B3B` para foco y selección, gris niebla `#F4F5F6`, blanco y gris medio.
+  - Los botones y textos naranjos usan `#C9482A`, y el texto secundario `#646D76`, para cumplir el contraste AA.
+- **Tipografía:** Inter si está instalada; si no, la del sistema. No se descarga ninguna fuente.
+- **Estructura:**
+  - Cabecera compacta con buscador y botón "Buscar".
+  - Filtros en cinco grupos: Presupuesto mensual, Ubicación y metro, El departamento (con "Más características" plegable), El edificio (plegable) y Más opciones (plegable).
+  - Cuando un grupo plegado tiene filtros activos, muestra una insignia con la cantidad.
+  - Resumen con el conteo, los chips de filtros activos, "Limpiar" y el orden.
+
+**Vistas**
+- **Lista:** la vista base.
+- **Lista y mapa:** vista dividida, por defecto en pantallas de 1200 px o más.
+  - El ancho se ajusta arrastrando el separador o con las flechas del teclado, y se recuerda.
+  - Al pasar el mouse por una tarjeta se resalta su punto en el mapa. Al hacer clic en un punto se marca su tarjeta.
+- **Mapa:** solo el mapa.
+- **En móvil:** se alterna entre Lista y Mapa, y los filtros se abren como hoja inferior con el botón fijo "Ver N resultados".
+
+**Tarjetas**
+- Precio dominante y una línea "+ gastos comunes = total al mes".
+- Comuna o dirección, metro con distancia aproximada en línea recta y minutos estimados, y dormitorios, baños, m² y piso.
+- Hasta 5 etiquetas de equipamiento más "+N".
+- Lo que el aviso dice explícitamente que no tiene (`false`) aparece tachado. Lo que no informa (`null`) dice "No informado".
+- Botón "Ver aviso original" y los posibles duplicados en otros portales.
+
+**Comparar:** marca hasta 3 avisos y compara arriendo, gastos comunes, total, comuna, dormitorios, baños, m², precio por m², piso, metro y equipamiento. El mejor valor de cada fila se marca en verde.
+
+**Estados**
+- **Carga y error:** esqueleto mientras carga; si falla, mensaje de error con "Reintentar".
+- **Cero resultados:** ofrece quitar un filtro a la vez, sin quitarlos solos.
+- **Resultados parciales:** un aviso indica cuántos resultados no informan algún dato filtrado y permite verlos excluidos con un clic.
+- **Mapa:** muestra cuántos avisos tienen ubicación.
+
+**Se conserva todo lo anterior:**
+- Todos los filtros y su semántica (incluida la diferencia `null`/`false`).
+- La URL compartible, ahora también con la vista (`vista=lista|dividida|mapa`).
+- Mi punto con radio y orden por cercanía, la zona visible, la leyenda interactiva y las capas de metro.
+
+**Validación** (navegador automático a 360, 768, 1024 y 1440 px, sin errores de JavaScript ni desborde horizontal):
+- Cada filtro cambia los resultados y vuelve al estado inicial.
+- Cada chip quita solo su filtro, y "Limpiar" restaura el estado inicial.
+- El conteo coincide entre la lista y el mapa (con ubicación + sin ubicación).
+- La URL restaura la búsqueda y mi punto filtra y ordena.
+- La leyenda y las capas responden, y los enlaces originales abren en otra pestaña.
+- La hoja de filtros en móvil aplica los filtros.
+- Se puede navegar con el teclado y el foco es visible.
+- Con terraza: se incluyen los `null` solo si está activa la opción de incluir avisos que no informan el dato, y los `false` nunca.
 
 ## 4. Hoja de ruta
 
 - [x] **v0** Esqueleto: esquema, extracción por texto (47 pruebas), parser genérico, PI + Yapo en borrador, workflow semanal y página con filtros y mapa.
 - [x] **v0.3** Página final: diseño responsivo, filtros como hoja en móvil, chips de filtros activos, links compartibles, publicación automática con GitHub Actions.
+- [x] **v1.1** Rediseño UX/UI según la propuesta "buscador urbano minimalista".
 - [x] **v1** Scrapers ajustados al HTML real de Portal Inmobiliario, Yapo y Chilepropiedades, con pruebas.
 - [ ] **v2** Geocodificar avisos sin coordenadas, reutilizando `geocodificador-chile` (limpieza de direcciones, Nominatim/Photon con caché SQLite y validación por comuna). La caché se guarda en el repo para no repetir consultas.
 - [x] **v0.2** Distancia a estaciones de Metro (OSM), filtros por distancia, línea y estación, y selección de varias comunas.
 - [ ] **v3** Alertas: comparar con la semana anterior y avisar de nuevos avisos que calcen con una búsqueda guardada (issue de GitHub o correo).
+
+---
+
+## 5. Autos
+
+Misma idea y misma línea de diseño que arriendos: varios portales en una sola
+búsqueda, siempre con el link al aviso original, y los datos que importan al
+comprar ordenados para compararlos.
+
+### 5.1 Portales
+
+| Portal | Qué tiene | Cómo se lee | Dónde corre |
+|---|---|---|---|
+| **Chileautos** | el más grande (~90.000 avisos), nuevos, usados y automotoras | su robots.txt bloquea los parámetros de búsqueda y paginación; se usan las ~5.500 páginas de listado de su sitemap `stock-listings.xml` (marca, tipo, región, vendedor), cada una con ~23 autos en JSON-LD `OfferCatalog`, de la más específica a la más general (máx. 1.500 por corrida). Las fotos `cars/dealer/` o `cars/private/` dicen si vende una automotora o un particular | GitHub (si bloquea, tu computador) |
+| **Yapo** | usados de particulares y automotoras (~35.000) | listados `/autos-usados.N` (20 por página; tarjetas `.card_title`, `.card_price`, `.card_spec`, `.card_companyName`) + ficha con JSON-LD `Car` | tu computador (bloquea a GitHub) |
+| **Mercado Libre Autos** | nuevos (0 km), usados y automotoras | listados por marca con paginación `_Desde_` (permitida) y fichas `_JM` | tu computador |
+| ~~Kavak~~ | | su robots.txt bloquea a todo robot que se presente como `mozilla/5`, que es como empieza nuestro User-Agent: ante la duda, **no se lee** | |
+| **Automotoras en Mercado Libre** | stock completo de las tiendas oficiales (Kovacs, Salfa, Pompeyo, Ditec, HM, Difor…) | búsqueda por marca `/<marca>/_Tienda_all`, que no queda cortada en ~2.000 avisos; el nombre de la automotora queda en `seller` | tu computador |
+| **Yapo autos nuevos** | sección `/autos-nuevos` | igual que usados | tu computador |
+| **Autocorp Seminuevos** (sitio propio) | seminuevos | sitemap + fichas `/vehicles/<id>`, siguiendo los links entre fichas | GitHub |
+| **Derco** (catálogo 0 km) | ~66 modelos de Suzuki, Mazda, Renault, Changan, Haval… con precio de lista "desde – hasta" | sitemap `sitemap-vehicles.xml`; se marcan `catalog: true` y no entran al precio de referencia | GitHub |
+| ~~Autosusados.cl~~ | | robots.txt abierto, pero hoy muestra 0 avisos | |
+| ~~pompeyousados.cl, salfa.cl, yusic.cl~~ | | el sitio propio arma el stock con JavaScript o no lo publica; su stock llega por Mercado Libre, Chileautos y Yapo | |
+| ~~Autocosmos~~, ~~Economicos~~ | | su `robots.txt` bloquea expresamente a asistentes de IA y pide 20 s: **no se leen** | |
+| ~~Facebook Marketplace~~ | | sus términos prohíben la lectura automática | |
+
+`robots.txt` ahora se lee con comodines (`*`, `$`) y la regla más específica gana,
+igual que Google. Si un portal responde "prohibido" 3 veces seguidas, se deja para
+la próxima corrida sin insistir.
+
+**Agregar una automotora:** sumar una entrada en `AUTOS_DEALERS`
+(`scraper/autos/automotoras.py`) con su dominio, páginas o sitemap y el patrón de URL
+de sus fichas. Usa el mismo parser genérico y respeta su robots.txt.
+
+### 5.2 Cómo se extraen los datos
+
+Los portales de autos cambian sus clases CSS seguido, así que cada página se lee en
+tres capas y no se depende de una sola (`scraper/autos/base.py`):
+
+1. **JSON-LD de schema.org** (`Car`, `Vehicle`, `Product`, `Offer`): marca, modelo,
+   año, km, combustible, transmisión, motor, precio, vendedor (`AutoDealer` = automotora).
+2. **JSON de la aplicación** (`__NEXT_DATA__`, `application/json`): objetos que
+   parecen un auto (precio + año/km/marca) y traen link a un aviso del portal.
+3. **Tarjetas**: cada link a un aviso; se sube hasta el bloque que muestra el precio
+   y se lee su texto (precio, año, km, combustible, ubicación…).
+
+En la ficha se suman la tabla de características y la descripción, donde aparece lo
+que más pesa al comprar (`scraper/autos/extract.py`):
+
+| Grupo | Datos |
+|---|---|
+| Vehículo | marca, modelo, versión, año, km, estado (nuevo / seminuevo / usado), carrocería, combustible, transmisión, tracción, cilindrada, potencia, puertas, asientos, color |
+| Historia | único dueño o n.º de dueños, mantenciones al día, papeles al día (permiso, revisión técnica), si tuvo choques |
+| Venta | particular o automotora, garantía, financiamiento, recibe auto en parte de pago, precio conversable, región y comuna |
+| Equipamiento | aire acondicionado, cámara de retroceso, sensores, CarPlay / Android Auto, cuero, techo solar, llantas, airbags, ABS |
+
+Igual que en arriendos, `null` = el aviso no lo dice y `false` = dice que no tiene
+("sin choques" guarda `crashed: false`).
+
+Calculados (`scraper/autos/run.py` y la página):
+- **Precio de referencia**: mediana de los avisos de la misma marca, modelo y año
+  (o ±1 año si hay menos de 4). La tarjeta dice si el auto está bajo, en línea o
+  sobre esa mediana. No es una tasación.
+- **Km por año**, con aviso de uso alto sobre 25.000 km/año.
+- **Costo de compra** de un usado: precio + impuesto a la transferencia (1,5 % del
+  mayor valor entre precio y tasación fiscal del SII; sin la tasación se calcula
+  sobre el precio, por eso dice "desde") + inscripción en el Registro Civil (≈ $36.030).
+- **Mismo auto en dos portales**: marca, modelo, año, km (al millar) y precio
+  (±$100.000) iguales. Se muestra una vez, con links a los dos.
+
+### 5.3 La página
+
+`docs/autos/` usa la hoja de estilos de arriendos (`../style.css`) más
+`autos.css`. Filtros agrupados como en el PDF: **Presupuesto** (con "comparar por
+costo de compra" y "solo bajo el precio de referencia"), **El auto** (marcas con
+conteo, modelo, años, km, estado, transmisión, combustible, carrocería, 4x4),
+**Historia y venta**, **Equipamiento** y **Más opciones** (región, portal, nuevos de
+esta semana, incluir no informados, duplicados). Chips de filtros activos, link
+compartible con los filtros, comparación de hasta 3 autos (22 filas) y la guía
+**Antes de comprar**: certificado de anotaciones vigentes, multas, revisión técnica,
+permiso y SOAP, tasación fiscal, historial, revisión mecánica, transferencia (con
+links a ChileAtiende) y una calculadora del costo de transferencia.
+
+### 5.4 Correr y revisar
+
+```bash
+python -m scraper.autos.run --sources yapo --max-pages 2 --max-details 5      # prueba rápida
+SAVE_HTML_DIR=snapshots python -m scraper.autos.run --sources chileautos --max-pages 2 --max-details 3
+```
+
+Al terminar, cada portal informa qué porcentaje de avisos trae cada dato
+(`Datos completos (%)` en la consola y `fill` en `docs/autos/data/meta.json`).
+Si un portal baja de golpe a 0 % en algo, cambió su página: guarda el HTML con
+`SAVE_HTML_DIR` y ajusta su clase en `scraper/autos/sources.py`.
+
+Las pruebas usan la estructura real de Yapo, Chileautos, Autocorp y Derco revisada en
+el navegador el 13 dic. 2026 (tarjetas, JSON-LD y robots.txt). Mercado Libre no se
+revisó en vivo porque su robots.txt bloquea a los asistentes de IA (`Claude-User`);
+el scraper sigue las reglas del grupo `*`.

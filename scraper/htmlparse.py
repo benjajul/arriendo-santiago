@@ -78,9 +78,18 @@ class Node:
         return Node(b) if b is not None else None
 
 
-def slim(html: str) -> str:
-    return _NOISE.sub("", html)
+# Variante que además conserva el JSON de la aplicación (__NEXT_DATA__ y similares),
+# donde varios portales de autos traen los datos de cada aviso.
+_NOISE_KEEP_JSON = re.compile(
+    r"<script\b(?![^>]*(?:application/ld\+json|application/json|__NEXT_DATA__))[^>]*>.*?</script\s*>"
+    + _NOISE.pattern.split("</script\\s*>", 1)[1],
+    re.S | re.I,
+)
 
 
-def HTMLParser(html: str) -> Node:  # noqa: N802 (mismo nombre que antes, para no tocar los parsers)
-    return Node(BeautifulSoup(slim(html), "html.parser"))
+def slim(html: str, keep_json: bool = False) -> str:
+    return (_NOISE_KEEP_JSON if keep_json else _NOISE).sub("", html)
+
+
+def HTMLParser(html: str, keep_json: bool = False) -> Node:  # noqa: N802
+    return Node(BeautifulSoup(slim(html, keep_json), "html.parser"))
