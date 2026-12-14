@@ -31,7 +31,11 @@ class Car:
     year: Optional[int] = None
     km: Optional[int] = None
     condition: Optional[str] = None         # "nuevo" | "seminuevo" | "usado"
-    body: Optional[str] = None              # sedán, hatchback, suv, pick-up, station wagon, coupé, furgón, minivan, convertible
+    body: Optional[str] = None              # carrocería publicada (solo si la clasificación es verificada o probable)
+    body_original: Optional[str] = None     # lo que dice el CAMPO de carrocería del portal, sin tocar
+    body_status: Optional[str] = None       # verificado | probable | pendiente | conflicto | sin_datos
+    body_source: Optional[str] = None       # de dónde salió la carrocería publicada
+    body_evidence: list[str] = field(default_factory=list)  # por qué (para auditar)
     fuel: Optional[str] = None              # bencina, diésel, híbrido, híbrido enchufable, eléctrico, gas
     transmission: Optional[str] = None      # manual | automática
     traction: Optional[str] = None          # 4x2 | 4x4 | awd

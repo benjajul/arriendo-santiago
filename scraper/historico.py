@@ -65,7 +65,7 @@ DATASETS = {
         "meta": ROOT / "docs" / "autos" / "data" / "meta.json",
         "avisos": [
             "key", "source", "url", "title", "brand", "model", "version", "year", "condition",
-            "body", "fuel", "transmission", "traction", "engine_l", "power_hp", "doors", "seats",
+            "body", "body_original", "body_status", "body_source", "fuel", "transmission", "traction", "engine_l", "power_hp", "doors", "seats",
             "color", "seller_type", "seller", "region", "city", "single_owner", "owners",
             "maintenance_ok", "papers_ok", "warranty", "financing", "trade_in", "negotiable",
             "crashed", "catalog", "first_seen", "last_seen",
@@ -108,7 +108,8 @@ def write_csv(path: Path, fields: list[str], rows: list[dict]) -> None:
     data = buf.getvalue().encode("utf-8")
     if path.suffix == ".gz":
         # mtime=0: el mismo contenido da el mismo archivo (git no ve cambios falsos)
-        with open(path, "wb") as raw, gzip.GzipFile(fileobj=raw, mode="wb", mtime=0) as gz:
+        # mtime=0 y sin nombre: el mismo contenido da el mismo archivo en cualquier computador
+        with open(path, "wb") as raw, gzip.GzipFile(filename="", fileobj=raw, mode="wb", mtime=0) as gz:
             gz.write(data)
     else:
         path.write_bytes(data)

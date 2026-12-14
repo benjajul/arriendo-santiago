@@ -40,3 +40,20 @@
   .autos #open-guide { justify-self: end; }
 }
 @media (max-width: 400px) { .autos #open-guide { padding: 0 10px; } }
+
+/* datos no informados: arriba del panel, porque afecta a casi todos los filtros */
+.unk-mode { padding: 4px 0 14px; border-bottom: 1px solid var(--line); margin-bottom: 4px; }
+.cov { font-weight: 400; color: var(--muted); font-size: 12px; }
+.toggles .n { color: var(--muted); font-weight: 400; font-size: 11.5px; margin-left: 2px; }
+.f-group > .hint { margin: 0 0 8px; }
+
+/* tarjeta: carrocería e historia declarada */
+.body-tag { display: inline-block; margin-left: 6px; font-size: 12px; font-weight: 500; color: var(--muted);
+  border: 1px solid var(--line); border-radius: 5px; padding: 0 6px; vertical-align: 2px; }
+.declared { font-size: 12.5px; color: var(--ink); }
+.declared .warn { color: #8F2F18; font-weight: 600; }
+.unk { color: var(--muted); font-style: italic; }
+
+/* catálogo 0 km: visualmente aparte de los avisos */
+.card.catalog { border-style: dashed; background: #FAFAFB; }
+.catalog-note { font-size: 12px; color: var(--muted); padding: 6px 12px; border-bottom: 1px dashed var(--line); }

@@ -78,7 +78,7 @@ def test_jsonld_detail():
     src.parse_detail(LD_PAGE, car)
     car = src.finish(car)
     assert (car.brand, car.model, car.year, car.km) == ("Mazda", "CX-5", 2021, 42000)
-    assert car.fuel == "bencina" and car.transmission == "automática" and car.body == "suv"
+    assert car.fuel == "bencina" and car.transmission == "automática" and car.body_original == "SUV" and car.body is None
     assert car.engine_l == 2.0 and car.doors == 5 and car.traction == "4x2"
     assert car.price_clp == 18990000 and car.condition == "usado"
     assert car.seller_type == "automotora" and car.seller == "Automotora Andes"
@@ -104,7 +104,8 @@ def test_cards_generic():
     assert k.transmission == "manual" and k.fuel == "bencina" and k.images == ["https://img.yapo/1.jpg"]
     assert (k.region, k.city) == ("Metropolitana", "Maipú")
     f = cars["88999999"]
-    assert f.fuel == "diésel" and f.traction == "4x4" and f.body == "pick-up" and f.seller_type == "automotora"
+    assert f.fuel == "diésel" and f.traction == "4x4" and f.seller_type == "automotora"
+    assert f.body is None and f.body_original is None   # la carrocería ya no sale del texto: la decide el clasificador
 
 
 NEXT_PAGE = """<html><body><script id="__NEXT_DATA__" type="application/json">""" + json.dumps({
@@ -153,8 +154,11 @@ def test_reference_and_duplicates():
              "year": 2017, "km": 70000 + i * 5000, "price_clp": p} for i, p in enumerate([5e6, 6e6, 7e6, 8e6])]
     rows.append({"key": "ml:1", "source": "mercadolibre", "url": "m1", "brand": "Kia", "model": "Morning 1.2",
                  "year": 2017, "km": 70000, "price_clp": 5_020_000})
+    from scraper.autos.carrocerias import classify_all
+    classify_all(rows)                         # normaliza el modelo: "Morning 1.2" -> "Morning"
     reference_prices(rows)
-    assert rows[0]["ref_price"] == 6_000_000 and rows[0]["ref_n"] == 5
+    assert rows[0]["ref_price"] == 6_000_000 and rows[0]["ref_n"] == 5 and rows[0]["ref_conf"] == "limitada"
+    assert rows[0]["ref_p25"] <= rows[0]["ref_price"] <= rows[0]["ref_p75"]
     mark_duplicates(rows)
     assert rows[0]["also_in"] == [{"source": "mercadolibre", "url": "m1"}]
     assert rows[-1]["also_in"] == [{"source": "yapo", "url": "u0"}]
@@ -287,8 +291,13 @@ def test_chileautos_real_offer_catalog():
     cars = {c.source_id: src.finish(c) for c in src.parse_search(CHILEAUTOS_REAL, "https://www.chileautos.cl/vehiculos/usado-tipo/bmw/")}
     a, b = cars["CP-AD-8569232"], cars["CL-AD-21197020"]
     assert a.url == "https://www.chileautos.cl/vehiculos/detalles/2021-bmw-220-2-0-aut/CP-AD-8569232/"
-    assert (a.brand, a.model, a.year, a.km, a.price_clp, a.body, a.seller_type) == ("BMW", "220", 2021, 74723, 22900000, "coupé", "automotora")
-    assert (b.model, b.year, b.km, b.engine_l, b.body, b.traction, b.seller_type) == ("X1", 2023, 28200, 1.5, "suv", "4x2", "particular")
+    assert (a.brand, a.model, a.year, a.km, a.price_clp, a.body_original, a.seller_type) == ("BMW", "220", 2021, 74723, 22900000, "Coupé", "automotora")
+    assert (b.model, b.year, b.km, b.engine_l, b.body_original, b.traction, b.seller_type) == ("X1", 2023, 28200, 1.5, "SUV", "4x2", "particular")
+    from scraper.autos.carrocerias import classify_all
+    rows = [a.to_dict(), b.to_dict()]
+    classify_all(rows)
+    assert (rows[0]["body"], rows[0]["body_status"], rows[0]["body_source"]) == ("coupé", "probable", "portal")
+    assert (rows[1]["body"], rows[1]["body_status"], rows[1]["body_source"]) == ("suv", "verificado", "portal+catalogo")
 
 
 AUTOCORP_REAL = """<html><head><script type="application/ld+json">{"@context":"https://schema.org","@type":"AutoDealer","name":"Autocorp Seminuevos"}</script>
@@ -306,7 +315,10 @@ def test_autocorp_real():
     src = SOURCES["autocorp"](FakeClient())
     car = src.finish(src.parse_detail(AUTOCORP_REAL, src.new_car("https://www.autocorp.cl/vehicles/18896")))
     assert (car.brand, car.model, car.year, car.km, car.price_clp) == ("Volkswagen", "Tera", 2026, 10045, 15990000)
-    assert car.transmission == "automática" and car.fuel == "bencina" and car.body == "station wagon"
+    assert car.transmission == "automática" and car.fuel == "bencina" and car.body_original == "Station Wagon"
+    from scraper.autos.carrocerias import classify
+    r = classify(car.to_dict())
+    assert (r["body"], r["body_status"]) == ("suv", "probable")   # el catálogo dice SUV; "station wagon" del sitio no es contradicción real
     assert car.condition == "seminuevo"          # el sitio dice "nuevo" pero tiene 10.045 km
     assert car.single_owner and car.warranty and car.alloy_wheels and car.airbags == 6 and car.trade_in
     assert src.discovered == ["https://www.autocorp.cl/vehicles/14426"]

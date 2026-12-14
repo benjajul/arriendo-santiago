@@ -1,0 +1,199 @@
+{
+  "por_portal": {
+    "yapo": {
+      "pendiente": 3422,
+      "sin_datos": 5167,
+      "probable": 11177
+    },
+    "mercadolibre": {
+      "sin_datos": 1183,
+      "probable": 2328,
+      "pendiente": 332
+    },
+    "chileautos": {
+      "verificado": 563,
+      "probable": 248,
+      "sin_datos": 158,
+      "conflicto": 20,
+      "pendiente": 11
+    },
+    "derco": {
+      "probable": 31,
+      "sin_datos": 27,
+      "pendiente": 6
+    },
+    "autocorp": {
+      "probable": 5,
+      "sin_datos": 2
+    }
+  },
+  "total": {
+    "pendiente": 3771,
+    "sin_datos": 6537,
+    "probable": 13789,
+    "verificado": 563,
+    "conflicto": 20
+  },
+  "modelos_pendientes_frecuentes": [
+    [
+      "Hyundai Accent",
+      248
+    ],
+    [
+      "Chevrolet Sail",
+      240
+    ],
+    [
+      "Kia Rio",
+      229
+    ],
+    [
+      "Toyota Yaris",
+      222
+    ],
+    [
+      "Mazda 3",
+      183
+    ],
+    [
+      "Peugeot Partner",
+      135
+    ],
+    [
+      "Mini Cooper",
+      104
+    ],
+    [
+      "Kia Cerato",
+      96
+    ],
+    [
+      "Chevrolet Corsa",
+      92
+    ],
+    [
+      "Subaru Outback",
+      88
+    ],
+    [
+      "Chevrolet Onix",
+      88
+    ],
+    [
+      "Subaru Impreza",
+      85
+    ],
+    [
+      "Chevrolet Aveo",
+      82
+    ],
+    [
+      "Suzuki Baleno",
+      82
+    ],
+    [
+      "Volkswagen Gol",
+      81
+    ],
+    [
+      "Toyota Corolla",
+      80
+    ],
+    [
+      "Peugeot 308",
+      80
+    ],
+    [
+      "Nissan Terrano",
+      72
+    ],
+    [
+      "Chevrolet Cruze",
+      72
+    ],
+    [
+      "Ford Fiesta",
+      71
+    ],
+    [
+      "None None",
+      67
+    ],
+    [
+      "Kia Frontier",
+      64
+    ],
+    [
+      "Hyundai Porter",
+      63
+    ],
+    [
+      "Mazda 2",
+      60
+    ],
+    [
+      "Ford Focus",
+      58
+    ],
+    [
+      "Opel Corsa",
+      58
+    ],
+    [
+      "Mazda 6",
+      58
+    ],
+    [
+      "Hyundai Grand i10",
+      57
+    ],
+    [
+      "Nissan Tiida",
+      53
+    ],
+    [
+      "Citroën Berlingo",
+      51
+    ],
+    [
+      "Honda Civic",
+      40
+    ],
+    [
+      "Hyundai H-1",
+      38
+    ],
+    [
+      "Volkswagen Polo",
+      36
+    ],
+    [
+      "Volkswagen Golf",
+      34
+    ],
+    [
+      "Peugeot 206",
+      30
+    ],
+    [
+      "Peugeot Boxer",
+      23
+    ],
+    [
+      "Peugeot Expert",
+      21
+    ],
+    [
+      "Foton Midi",
+      20
+    ],
+    [
+      "Opel Astra",
+      19
+    ],
+    [
+      "Peugeot 207",
+      19
+    ]
+  ]
+}

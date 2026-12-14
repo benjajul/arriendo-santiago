@@ -129,5 +129,14 @@
     }
   },
   "total": 24680,
-  "active": 24680
+  "active": 24658,
+  "clasificacion_carroceria": {
+    "version": "1.0",
+    "catalogo": "curado-v1-2026-12",
+    "pendiente": 3771,
+    "sin_datos": 6537,
+    "probable": 13789,
+    "verificado": 563,
+    "conflicto": 20
+  }
 }

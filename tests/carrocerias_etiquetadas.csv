@@ -1,0 +1,62 @@
+marca,modelo,titulo,carroceria_portal,esperado
+# Casos construidos (no avisos reales). "esperado" vacío = lo correcto es no identificarla.
+Toyota,Corolla,Toyota Corolla 2015,,
+Toyota,Corolla,Toyota Corolla 2018 sedan,,sedán
+Toyota,Corolla,Vendo camioneta Toyota Corolla 2015 4 puertas,,
+Toyota,Corolla,Toyota Corolla 2020,Sedán,sedán
+Toyota,Corolla,Toyota Corolla 2020,Pick-Up,
+Suzuki,Swift,Suzuki Swift Hibrido,,hatchback
+Suzuki,Swift,Suzuki Swift recibo camionetas doble cabina en parte de pago,,hatchback
+Mazda,3,Mazda 3 2012,,
+Mazda,3,Mazda 3 Sport hatchback 2012,,hatchback
+Mazda,3,Mazda 3 2019,Sedan,sedán
+Mazda,Cx-5,Mazda CX-5 2.0 2021,,suv
+Chevrolet,Captiva,Chevrolet Captiva 2.0 Diésel 7 Asientos,,suv
+Chevrolet,Captiva,Chevrolet Captiva 2011,Minivan,suv
+Chevrolet,Captiva,Camioneta Chevrolet Captiva familiar,,suv
+Hyundai,Santa,Hyundai Santa Fe 2.4 2015,,suv
+Hyundai,Tucson,Hyundai Tucson 2019 camioneta,,suv
+Hyundai,Tucson,Hyundai Tucson 2019,Station Wagon,suv
+Kia,Morning,Kia Morning 1.0 2017,,hatchback
+Kia,Rio,Kia Rio 5 2016,,
+Kia,Rio,Kia Rio 4 sedan 2016,,sedán
+Kia,Motors,Kia Motors Sportage 2.0,,suv
+Toyota,Hilux,Toyota Hilux 2.4 doble cabina 4x4,,pick-up
+Toyota,Hilux,Toyota Hilux 2.8 SRX,Pick-Up,pick-up
+Ford,Ranger,Ford Ranger XLT 3.2,,pick-up
+Mitsubishi,L200,Mitsubishi L200 Katana 4 puertas,,pick-up
+Maxus,T60,Maxus T60 2023 Único Dueño,,pick-up
+Nissan,Navara,Nissan Navara 2.3 camioneta,,pick-up
+Chevrolet,Silverado,Chevrolet Silverado LTZ,Cabina Extendida,pick-up
+Volkswagen,Amarok,Volkswagen Amarok V6,,pick-up
+Subaru,Outback,Subaru Outback 2.5,,
+Subaru,Outback,Subaru Outback 2.5,Station Wagon,station wagon
+Volkswagen,Golf,Volkswagen Golf Variant station wagon,,station wagon
+Peugeot,508,Peugeot 508 SW,,station wagon
+Ford,Mustang,Ford Mustang GT 5.0 coupe,,coupé
+Ford,Mustang,Ford Mustang GT 5.0 convertible,,convertible
+Ford,Mustang,Ford Mustang GT 5.0,,
+Mazda,Mx-5,Mazda MX-5 cabriolet,,convertible
+Subaru,Brz,Subaru BRZ 2.0,,coupé
+Peugeot,Partner,Peugeot Partner Furgon 1.6,,furgón
+Peugeot,Partner,Peugeot Partner Tepee,,
+Renault,Master,Renault Master minibus 15 pasajeros,,minibús
+Hyundai,H1,Hyundai H-1 12 pasajeros,Minibus,minibús
+Kia,Carnival,Kia Grand Carnival 2019,,minivan
+Toyota,Avanza,Toyota Avanza 7 asientos,,minivan
+Chery,Tiggo,Chery Tiggo 7 Pro 2022,,suv
+Chery,Tiggo,Chery Tiggo 2 2020,Hatchback,
+Jeep,Grand,Jeep Grand Cherokee Limited,,suv
+Suzuki,Grand,Suzuki Grand Vitara 2.4 4x4,,suv
+Ssangyong,Musso,Ssangyong Musso Grand 2.2,,pick-up
+Toyota,Yaris,Toyota Yaris 1.5 2019,,
+Toyota,Yaris,Toyota Yaris Sedan 1.5,,sedán
+Toyota,Yaris,Toyota Yaris 2019,Hatchback,hatchback
+Marcadesconocida,Xyz,Marcadesconocida Xyz 2020,,
+Marcadesconocida,Xyz,Marcadesconocida Xyz 2020 sedan,,
+Marcadesconocida,Xyz,Marcadesconocida Xyz 2020,Sedan,sedán
+,,Se vende auto,,
+Nissan,Terrano,Nissan Terrano 2.5 4x4 doble cabina,,pick-up
+Nissan,Terrano,Nissan Terrano II 2.7,,
+Honda,Cr-V,Honda CRV 2.4 2018,,suv
+Ford,F150,Ford F150 Lariat,,pick-up

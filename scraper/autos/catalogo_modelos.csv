@@ -1,0 +1,430 @@
+marca,modelo,alias,carrocerias
+# Catálogo curado del proyecto (v1, dic. 2026): carrocerías en que se vendió cada modelo en Chile.
+# Una sola carrocería = el modelo la define. Varias (separadas por |) = hay que confirmarla con el aviso.
+# Si un modelo no está aquí, o hay dudas, se deja fuera: es preferible "No identificada" a un error.
+# Códigos: sedan, hatchback, suv, pickup, station_wagon, coupe, convertible, furgon, minivan, minibus, chasis
+Toyota,Yaris,,hatchback|sedan
+Toyota,Yaris Cross,,suv
+Toyota,Corolla,,sedan|hatchback
+Toyota,Corolla Cross,,suv
+Toyota,RAV4,Rav 4,suv
+Toyota,Hilux,,pickup
+Toyota,Fortuner,,suv
+Toyota,4Runner,4 Runner,suv
+Toyota,Land Cruiser Prado,Prado,suv
+Toyota,Land Cruiser,,suv
+Toyota,Rush,,suv
+Toyota,Raize,,suv
+Toyota,C-HR,CHR,suv
+Toyota,Agya,,hatchback
+Toyota,Etios,,sedan|hatchback
+Toyota,Avanza,,minivan
+Toyota,Hiace,,furgon|minibus
+Toyota,Prius,,hatchback
+Toyota,Camry,,sedan
+Toyota,Tacoma,,pickup
+Toyota,Tundra,,pickup
+Toyota,FJ Cruiser,FJ,suv
+Toyota,Urban Cruiser,,suv
+Toyota,Auris,,hatchback
+Chevrolet,Sail,,sedan|hatchback
+Chevrolet,Spark GT,,hatchback
+Chevrolet,Spark,,hatchback
+Chevrolet,Aveo,,sedan|hatchback
+Chevrolet,Onix,,sedan|hatchback
+Chevrolet,Prisma,,sedan
+Chevrolet,Cruze,,sedan|hatchback
+Chevrolet,Optra,,sedan
+Chevrolet,Corsa,,sedan|hatchback
+Chevrolet,Beat,,hatchback|sedan
+Chevrolet,Malibu,,sedan
+Chevrolet,Tracker,,suv
+Chevrolet,Captiva,,suv
+Chevrolet,Groove,,suv
+Chevrolet,Trailblazer,Trail Blazer,suv
+Chevrolet,Tahoe,,suv
+Chevrolet,Suburban,,suv
+Chevrolet,Equinox,,suv
+Chevrolet,Blazer,,suv
+Chevrolet,Traverse,,suv
+Chevrolet,Silverado,,pickup
+Chevrolet,Colorado,,pickup
+Chevrolet,D-Max,Dmax|D Max,pickup
+Chevrolet,LUV,Luv D-Max,pickup
+Chevrolet,Montana,,pickup
+Chevrolet,S10,S-10,pickup
+Chevrolet,C10,C-10,pickup
+Chevrolet,Camaro,,coupe|convertible
+Chevrolet,N300,N 300,furgon|minivan
+Chevrolet,N400,N 400,furgon
+Chevrolet,Orlando,,minivan
+Chevrolet,Spin,,minivan
+Hyundai,Accent,,sedan|hatchback
+Hyundai,Elantra,,sedan
+Hyundai,Grand i10,Grand I 10,hatchback|sedan
+Hyundai,i10,I 10,hatchback
+Hyundai,i20,I 20,hatchback
+Hyundai,i30,I 30,hatchback|station_wagon
+Hyundai,Tucson,,suv
+Hyundai,Santa Fe,Santafe,suv
+Hyundai,Creta,,suv
+Hyundai,Venue,,suv
+Hyundai,Kona,,suv
+Hyundai,Palisade,,suv
+Hyundai,Galloper,,suv
+Hyundai,Terracan,,suv
+Hyundai,H-1,H1|H 1,furgon|minibus|minivan
+Hyundai,Staria,,minivan|furgon
+Hyundai,Porter,,chasis|pickup
+Hyundai,Sonata,,sedan
+Hyundai,Getz,,hatchback
+Hyundai,Atos,,hatchback
+Hyundai,Santa Cruz,,pickup
+Kia,Morning,,hatchback
+Kia,Picanto,,hatchback
+Kia,Rio,Rio 5|Rio 4,sedan|hatchback
+Kia,Cerato,,sedan|hatchback
+Kia,Soluto,,sedan
+Kia,Sonet,,suv
+Kia,Seltos,,suv
+Kia,Sportage,,suv
+Kia,Sorento,,suv
+Kia,Mohave,,suv
+Kia,Carnival,Grand Carnival,minivan
+Kia,Niro,,suv
+Kia,Stonic,,suv
+Kia,Optima,K5,sedan
+Kia,Carens,,minivan
+Kia,Frontier,,chasis|pickup
+Kia,K2700,K 2700,chasis|pickup
+Kia,K3000,K 3000,chasis|pickup
+Kia,Tasman,,pickup
+Kia,EV6,,suv
+Nissan,Versa,,sedan
+Nissan,V-Drive,V Drive,sedan
+Nissan,Sentra,,sedan
+Nissan,Tiida,,sedan|hatchback
+Nissan,March,,hatchback
+Nissan,Note,,hatchback
+Nissan,Kicks,,suv
+Nissan,Qashqai,,suv
+Nissan,X-Trail,Xtrail|X Trail,suv
+Nissan,Pathfinder,,suv
+Nissan,Murano,,suv
+Nissan,Juke,,suv
+Nissan,Patrol,,suv
+Nissan,Navara,,pickup
+Nissan,NP300,Np 300,pickup
+Nissan,Frontier,,pickup
+Nissan,D21,D 21,pickup
+Nissan,D22,D 22,pickup
+Nissan,Terrano,,pickup|suv
+Nissan,Urvan,,furgon|minibus
+Nissan,NV350,Nv 350,furgon|minibus|minivan
+Nissan,Leaf,,hatchback
+Nissan,Almera,,sedan
+Suzuki,Swift,,hatchback
+Suzuki,Dzire,,sedan
+Suzuki,Baleno,,hatchback|sedan
+Suzuki,Celerio,,hatchback
+Suzuki,Alto,,hatchback
+Suzuki,S-Presso,S Presso|Spresso,hatchback
+Suzuki,Ignis,,hatchback
+Suzuki,Grand Vitara,,suv
+Suzuki,Vitara,,suv
+Suzuki,Jimny,,suv
+Suzuki,S-Cross,S Cross,suv
+Suzuki,Fronx,,suv
+Suzuki,Ertiga,,minivan
+Suzuki,XL7,Xl 7,suv
+Suzuki,Ciaz,,sedan
+Suzuki,APV,,furgon|minivan
+Suzuki,Samurai,,suv
+Mazda,CX-30,Cx30|Cx 30,suv
+Mazda,CX-3,Cx3|Cx 3,suv
+Mazda,CX-50,Cx50|Cx 50,suv
+Mazda,CX-5,Cx5|Cx 5,suv
+Mazda,CX-60,Cx60|Cx 60,suv
+Mazda,CX-90,Cx90|Cx 90,suv
+Mazda,CX-9,Cx9|Cx 9,suv
+Mazda,BT-50,Bt50|Bt 50,pickup
+Mazda,MX-5,Mx5|Mx 5|Miata,convertible|coupe
+Mazda,2,Mazda2,hatchback|sedan
+Mazda,3,Mazda3,sedan|hatchback
+Mazda,6,Mazda6,sedan|station_wagon
+Ford,Ranger,,pickup
+Ford,F-150,F150|F 150,pickup
+Ford,F-250,F250|F 250,pickup
+Ford,Maverick,,pickup
+Ford,Courier,,pickup
+Ford,EcoSport,Eco Sport,suv
+Ford,Escape,,suv
+Ford,Explorer,,suv
+Ford,Expedition,,suv
+Ford,Edge,,suv
+Ford,Territory,,suv
+Ford,Bronco Sport,,suv
+Ford,Bronco,,suv
+Ford,Kuga,,suv
+Ford,Everest,,suv
+Ford,Fiesta,,sedan|hatchback
+Ford,Focus,,sedan|hatchback|station_wagon
+Ford,Fusion,,sedan
+Ford,Mustang,,coupe|convertible
+Ford,Ka,,hatchback|sedan
+Ford,Transit,,furgon|minibus|chasis
+Volkswagen,Gol,,hatchback|sedan
+Volkswagen,Voyage,,sedan
+Volkswagen,Polo,,hatchback|sedan
+Volkswagen,Virtus,,sedan
+Volkswagen,Golf,,hatchback|station_wagon
+Volkswagen,Jetta,,sedan
+Volkswagen,Vento,,sedan
+Volkswagen,Bora,,sedan
+Volkswagen,Passat,,sedan|station_wagon
+Volkswagen,T-Cross,T Cross|Tcross,suv
+Volkswagen,Taos,,suv
+Volkswagen,Tiguan,,suv
+Volkswagen,Touareg,,suv
+Volkswagen,Nivus,,suv
+Volkswagen,Tera,,suv
+Volkswagen,Atlas,,suv
+Volkswagen,Teramont,,suv
+Volkswagen,Amarok,,pickup
+Volkswagen,Saveiro,,pickup
+Volkswagen,Crafter,,furgon|minibus
+Volkswagen,Transporter,,furgon|minibus
+Volkswagen,Up,,hatchback
+Volkswagen,Fox,,hatchback
+Volkswagen,Suran,,station_wagon
+Peugeot,2008,,suv
+Peugeot,3008,,suv
+Peugeot,5008,,suv
+Peugeot,208,,hatchback
+Peugeot,207,207 Compact,hatchback|sedan|station_wagon
+Peugeot,206,,hatchback|sedan
+Peugeot,308,,hatchback|station_wagon
+Peugeot,301,,sedan
+Peugeot,508,,sedan|station_wagon
+Peugeot,Partner,,furgon|minivan
+Peugeot,Rifter,,minivan
+Peugeot,Expert,,furgon|minibus
+Peugeot,Boxer,,furgon|minibus|chasis
+Peugeot,Landtrek,,pickup
+Peugeot,Traveller,,minibus|minivan
+Citroën,C3 Aircross,,suv
+Citroën,C3,,hatchback
+Citroën,C4 Cactus,Cactus,suv
+Citroën,C5 Aircross,,suv
+Citroën,C-Elysée,C Elysee|C-Elysee|Elysee,sedan
+Citroën,Berlingo,,furgon|minivan
+Citroën,Jumpy,,furgon|minibus
+Citroën,Jumper,,furgon|minibus|chasis
+Citroën,C4 Picasso,,minivan
+Renault,Clio,,hatchback
+Renault,Symbol,,sedan
+Renault,Logan,,sedan
+Renault,Sandero,Stepway,hatchback
+Renault,Duster Oroch,,pickup
+Renault,Oroch,,pickup
+Renault,Duster,,suv
+Renault,Captur,,suv
+Renault,Koleos,,suv
+Renault,Kwid,,hatchback
+Renault,Megane,,hatchback|sedan
+Renault,Fluence,,sedan
+Renault,Kangoo,,furgon|minivan
+Renault,Master,,furgon|minibus|chasis
+Renault,Trafic,,furgon|minibus
+Renault,Alaskan,,pickup
+Renault,Arkana,,suv
+Renault,Kardian,,suv
+MG,ZS,Zs Ev,suv
+MG,HS,,suv
+MG,RX5,Rx 5,suv
+MG,MG3,3,hatchback
+MG,MG5,5,sedan
+MG,MG4,4,hatchback
+Chery,Tiggo 2,Tiggo2,suv
+Chery,Tiggo 3,Tiggo3,suv
+Chery,Tiggo 4,Tiggo4,suv
+Chery,Tiggo 5,Tiggo5,suv
+Chery,Tiggo 7,Tiggo7,suv
+Chery,Tiggo 8,Tiggo8,suv
+Chery,Tiggo,,suv
+Chery,Arrizo,,sedan
+Chery,QQ,,hatchback
+Chery,IQ,,hatchback
+Great Wall,Poer,,pickup
+Great Wall,Wingle,Wingle 5|Wingle 7|Wingle5|Wingle7,pickup
+Haval,H6,,suv
+Haval,Jolion,,suv
+Haval,H2,,suv
+Haval,Dargo,,suv
+Maxus,T60,T 60,pickup
+Maxus,T90,T 90,pickup
+Maxus,G10,,minivan|furgon
+Maxus,V80,,furgon|minibus
+Maxus,Deliver 9,,furgon
+Maxus,D60,,suv
+JAC,T6,,pickup
+JAC,T8,,pickup
+JAC,JS2,,suv
+JAC,JS3,,suv
+JAC,JS4,,suv
+JAC,S2,,suv
+JAC,S3,,suv
+JAC,J7,,sedan
+JAC,Sunray,,furgon|minibus
+Changan,CS15,Cs 15,suv
+Changan,CS35,Cs 35|Cs35 Plus,suv
+Changan,CS55,Cs 55|Cs55 Plus,suv
+Changan,CS75,Cs 75|Cs75 Plus,suv
+Changan,Uni-T,Uni T,suv
+Changan,Uni-K,Uni K,suv
+Changan,Alsvin,,sedan
+Changan,Hunter,,pickup
+Changan,MD201,Md 201,chasis|pickup
+SsangYong,Rexton Sports,,pickup
+SsangYong,Rexton,,suv
+SsangYong,Grand Musso,Musso Grand,pickup
+SsangYong,Korando,,suv
+SsangYong,Tivoli,,suv
+SsangYong,Torres,,suv
+SsangYong,Stavic,,minivan
+Mitsubishi,L200,L 200|Katana,pickup
+Mitsubishi,Montero Sport,,suv
+Mitsubishi,Montero,,suv
+Mitsubishi,Outlander,,suv
+Mitsubishi,ASX,,suv
+Mitsubishi,Eclipse Cross,,suv
+Mitsubishi,Xpander,,minivan|suv
+Mitsubishi,Mirage,,hatchback|sedan
+Mitsubishi,Lancer,,sedan
+Mitsubishi,Nativa,,suv
+Honda,Civic,,sedan|hatchback
+Honda,City,,sedan
+Honda,Fit,,hatchback
+Honda,CR-V,Crv|Cr V,suv
+Honda,HR-V,Hrv|Hr V,suv
+Honda,WR-V,Wrv|Wr V,suv
+Honda,ZR-V,Zrv|Zr V,suv
+Honda,Accord,,sedan
+Honda,Pilot,,suv
+Honda,Ridgeline,,pickup
+Honda,Odyssey,,minivan
+Subaru,Impreza,,hatchback|sedan|station_wagon
+Subaru,XV,,suv
+Subaru,Crosstrek,,suv
+Subaru,Forester,,suv
+Subaru,Outback,,station_wagon|suv
+Subaru,Legacy,,sedan
+Subaru,Evoltis,,suv
+Subaru,BRZ,,coupe
+Jeep,Grand Cherokee,,suv
+Jeep,Cherokee,,suv
+Jeep,Compass,,suv
+Jeep,Renegade,,suv
+Jeep,Wrangler,,suv
+Jeep,Commander,,suv
+Jeep,Gladiator,,pickup
+Jeep,Patriot,,suv
+Jeep,Liberty,,suv
+Ram,700,,pickup
+Ram,1000,,pickup
+Ram,1500,,pickup
+Ram,2500,,pickup
+Ram,Rampage,,pickup
+Dodge,Ram 700,,pickup
+Dodge,Ram 1000,,pickup
+Dodge,Ram 1500,,pickup
+Dodge,Ram 2500,,pickup
+Dodge,Ram,,pickup
+Dodge,Dakota,,pickup
+Dodge,Durango,,suv
+Dodge,Journey,,suv
+Dodge,Nitro,,suv
+Dodge,Charger,,sedan
+Dodge,Challenger,,coupe
+BMW,X1,,suv
+BMW,X2,,suv
+BMW,X3,,suv
+BMW,X4,,suv
+BMW,X5,,suv
+BMW,X6,,suv
+BMW,X7,,suv
+BMW,Z4,,convertible
+Mercedes-Benz,GLA,,suv
+Mercedes-Benz,GLB,,suv
+Mercedes-Benz,GLC,,suv
+Mercedes-Benz,GLE,,suv
+Mercedes-Benz,GLS,,suv
+Mercedes-Benz,Sprinter,,furgon|minibus|chasis
+Mercedes-Benz,Vito,Vito Tourer,furgon|minibus|minivan
+Audi,Q2,,suv
+Audi,Q3,,suv
+Audi,Q5,,suv
+Audi,Q7,,suv
+Audi,Q8,,suv
+Audi,A1,,hatchback
+Audi,A4,,sedan
+Audi,A6,,sedan
+Volvo,XC40,Xc 40,suv
+Volvo,XC60,Xc 60,suv
+Volvo,XC90,Xc 90,suv
+Volvo,S60,,sedan
+Fiat,Strada,,pickup
+Fiat,Toro,,pickup
+Fiat,Fiorino,,furgon
+Fiat,Ducato,,furgon|minibus|chasis
+Fiat,Mobi,,hatchback
+Fiat,Uno,,hatchback
+Fiat,Palio,,hatchback
+Fiat,Siena,,sedan
+Fiat,Argo,,hatchback
+Fiat,Cronos,,sedan
+Fiat,Pulse,,suv
+Fiat,Fastback,,suv
+Fiat,500X,500 X,suv
+Fiat,500,,hatchback|convertible
+Fiat,Doblo,,minivan|furgon
+Opel,Corsa,,hatchback|sedan
+Opel,Astra,,hatchback|sedan
+Opel,Mokka,,suv
+Opel,Grandland,,suv
+Opel,Crossland,,suv
+Opel,Combo,,furgon|minivan
+Mini,Countryman,,suv
+Mini,Clubman,,station_wagon
+Mini,Cooper,,hatchback|convertible
+Geely,Coolray,,suv
+Geely,Azkarra,,suv
+Geely,Okavango,,suv
+Geely,Emgrand,,sedan
+Geely,GX3,,suv
+BYD,Song,,suv
+BYD,Tang,,suv
+BYD,Yuan,,suv
+BYD,Atto 3,,suv
+BYD,Dolphin,,hatchback
+BYD,Seal,,sedan
+BYD,Han,,sedan
+BYD,F3,,sedan
+BYD,Shark,,pickup
+Jetour,X70,,suv
+Jetour,X50,,suv
+Jetour,X90,,suv
+Jetour,Dashing,,suv
+Porsche,Cayenne,,suv
+Porsche,Macan,,suv
+Land Rover,Defender,,suv
+Land Rover,Discovery,,suv
+Land Rover,Range Rover,Evoque|Velar,suv
+Land Rover,Freelander,,suv
+Isuzu,D-Max,Dmax|D Max,pickup
+Mahindra,Pik Up,Pick Up|Pickup|Pik-Up,pickup
+Mahindra,Scorpio,,suv
+Foton,Tunland,,pickup
+Foton,View,,furgon|minibus
+Foton,Midi,,chasis|furgon
+DFSK,Glory,Glory 500|Glory 560|Glory 580,suv

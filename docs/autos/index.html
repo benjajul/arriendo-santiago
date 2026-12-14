@@ -28,7 +28,7 @@
   <form class="search" role="search" id="search-form">
     <label for="f-q" class="sr-only">Buscar en los avisos</label>
     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
-    <input id="f-q" type="search" placeholder="Yaris, CX-5 diésel, único dueño…" autocomplete="off" enterkeyhint="search">
+    <input id="f-q" type="search" placeholder="Yaris, CX-5 diésel, 4x4, único dueño…" autocomplete="off" enterkeyhint="search">
     <button type="submit" class="search-btn">Buscar</button>
   </form>
 </header>
@@ -45,6 +45,16 @@
     </div>
 
     <div class="filters-body">
+      <!-- Datos no informados: visible arriba, porque cambia el resultado de casi todos los filtros -->
+      <div class="unk-mode">
+        <div class="sub-label" id="unk-label">Avisos que no informan un dato filtrado</div>
+        <div class="seg" data-seg="f-unkmode" role="radiogroup" aria-labelledby="unk-label">
+          <button type="button" data-v="">Incluirlos</button><button type="button" data-v="0">Excluirlos</button>
+        </div>
+        <input id="f-unkmode" type="hidden">
+        <p class="hint">Vale para año, km, estado, transmisión, combustible, tracción y vendedor. Carrocería, historia y equipamiento muestran solo lo que el aviso informa.</p>
+      </div>
+
       <!-- 1. Presupuesto -->
       <section class="f-group" aria-labelledby="g-budget">
         <h3 id="g-budget">Presupuesto</h3>
@@ -53,14 +63,14 @@
           <label><span>Hasta</span><input id="f-pmax" type="text" inputmode="numeric" placeholder="Sin límite"></label>
         </div>
         <label class="check"><input id="f-total" type="checkbox">
-          <span>Comparar por costo de compra <small class="hint block">Precio + impuesto de transferencia (1,5 %) + inscripción en el Registro Civil.</small></span></label>
+          <span>Comparar por costo de compra estimado <small class="hint block">Precio + impuesto de transferencia (1,5 % del precio; más si la tasación fiscal es mayor) + inscripción en el Registro Civil. Sin notaría.</small></span></label>
         <label class="check"><input id="f-below" type="checkbox">
-          <span>Solo bajo el precio de referencia <small class="hint block">Más baratos que la mediana de autos de la misma marca, modelo y año.</small></span></label>
+          <span>Solo bajo la mediana de avisos comparables <small class="hint block">Solo cuenta cuando hay una referencia suficiente (10 avisos o más, precios poco dispersos).</small></span></label>
       </section>
 
-      <!-- 2. El auto -->
+      <!-- 2. Identidad -->
       <section class="f-group" aria-labelledby="g-car">
-        <h3 id="g-car">El auto</h3>
+        <h3 id="g-car">Marca y modelo</h3>
         <div class="sub-label">Marcas <span id="brand-count" class="count"></span></div>
         <div id="brand-chips" class="chips"></div>
         <input id="f-brand-q" class="input" type="search" placeholder="Buscar marca" autocomplete="off" aria-label="Buscar marca">
@@ -74,6 +84,16 @@
           <label><span>Año desde</span><input id="f-ymin" type="number" min="1970" max="2030" inputmode="numeric" placeholder="1990"></label>
           <label><span>Año hasta</span><input id="f-ymax" type="number" min="1970" max="2030" inputmode="numeric" placeholder="2027"></label>
         </div>
+        <div class="sub-label" id="cond-label">Estado</div>
+        <div class="seg" data-seg="f-cond" role="radiogroup" aria-labelledby="cond-label">
+          <button type="button" data-v="">Todos</button><button type="button" data-v="nuevo">0 km</button><button type="button" data-v="seminuevo">Seminuevo</button><button type="button" data-v="usado">Usado</button>
+        </div>
+        <input id="f-cond" type="hidden">
+      </section>
+
+      <!-- 3. Uso y mecánica -->
+      <section class="f-group" aria-labelledby="g-mech">
+        <h3 id="g-mech">Uso y mecánica</h3>
         <label><span>Kilometraje hasta</span>
           <select id="f-kmmax">
             <option value="">Cualquiera</option>
@@ -86,17 +106,12 @@
             <option value="200000">200.000 km</option>
           </select>
         </label>
-        <div class="sub-label" id="cond-label">Estado</div>
-        <div class="seg" data-seg="f-cond" role="radiogroup" aria-labelledby="cond-label">
-          <button type="button" data-v="">Todos</button><button type="button" data-v="nuevo">Nuevo</button><button type="button" data-v="seminuevo">Seminuevo</button><button type="button" data-v="usado">Usado</button>
-        </div>
-        <input id="f-cond" type="hidden">
         <div class="sub-label" id="tr-label">Transmisión</div>
         <div class="seg" data-seg="f-trans" role="radiogroup" aria-labelledby="tr-label">
           <button type="button" data-v="">Todas</button><button type="button" data-v="automática">Automática</button><button type="button" data-v="manual">Manual</button>
         </div>
         <input id="f-trans" type="hidden">
-        <div class="sub-label">Combustible</div>
+        <div class="sub-label">Combustible <span class="cov" data-cov="fuel"></span></div>
         <div class="toggles" role="group" aria-label="Combustible" id="f-fuel">
           <label><input type="checkbox" value="bencina"><span>Bencina</span></label>
           <label><input type="checkbox" value="diésel"><span>Diésel</span></label>
@@ -104,40 +119,43 @@
           <label><input type="checkbox" value="híbrido enchufable"><span>Híbrido enchufable</span></label>
           <label><input type="checkbox" value="eléctrico"><span>Eléctrico</span></label>
         </div>
-        <div class="sub-label">Carrocería</div>
+        <label class="check"><input id="f-4x4" type="checkbox"> Tracción 4x4 o integral</label>
+      </section>
+
+      <!-- 4. Tipo de vehículo -->
+      <section class="f-group" aria-labelledby="g-body">
+        <h3 id="g-body">Tipo de vehículo <span class="cov" data-cov="body"></span></h3>
         <div class="toggles" role="group" aria-label="Carrocería" id="f-body">
           <label><input type="checkbox" value="hatchback"><span>Hatchback</span></label>
           <label><input type="checkbox" value="sedán"><span>Sedán</span></label>
           <label><input type="checkbox" value="suv"><span>SUV</span></label>
-          <label><input type="checkbox" value="pick-up"><span>Camioneta</span></label>
+          <label><input type="checkbox" value="pick-up"><span>Pickup</span></label>
           <label><input type="checkbox" value="station wagon"><span>Station wagon</span></label>
           <label><input type="checkbox" value="minivan"><span>Minivan</span></label>
           <label><input type="checkbox" value="coupé"><span>Coupé</span></label>
+          <label><input type="checkbox" value="convertible"><span>Convertible</span></label>
           <label><input type="checkbox" value="furgón"><span>Furgón</span></label>
+          <label><input type="checkbox" value="minibús"><span>Minibús</span></label>
+          <label><input type="checkbox" value="chasis"><span>Chasis</span></label>
+          <label><input type="checkbox" value="__none"><span>No identificada</span></label>
         </div>
-        <label class="check"><input id="f-4x4" type="checkbox"> Tracción 4x4 o integral</label>
+        <p class="hint">Según el catálogo del modelo y el campo de carrocería del portal. "Pickup" es solo con caja de carga: un SUV no es pickup aunque el aviso diga "camioneta".</p>
       </section>
 
-      <!-- 3. Historia y condiciones de venta -->
+      <!-- 5. Historia declarada -->
       <section class="f-group" aria-labelledby="g-hist">
-        <h3 id="g-hist">Historia y venta</h3>
-        <div class="toggles" role="group" aria-label="El aviso dice">
+        <h3 id="g-hist">Historia declarada</h3>
+        <p class="hint">Lo que dice el aviso. No está verificado: confírmalo con documentos.</p>
+        <div class="toggles" role="group" aria-label="El aviso declara">
           <label><input type="checkbox" data-bool="single_owner"><span>Único dueño</span></label>
           <label><input type="checkbox" data-bool="maintenance_ok"><span>Mantenciones al día</span></label>
           <label><input type="checkbox" data-bool="papers_ok"><span>Papeles al día</span></label>
           <label><input type="checkbox" data-bool="no_crash"><span>Sin choques</span></label>
           <label><input type="checkbox" data-bool="warranty"><span>Con garantía</span></label>
-          <label><input type="checkbox" data-bool="financing"><span>Financiamiento</span></label>
-          <label><input type="checkbox" data-bool="trade_in"><span>Recibe tu auto</span></label>
         </div>
-        <div class="sub-label" id="seller-label">Vende</div>
-        <div class="seg" data-seg="f-seller" role="radiogroup" aria-labelledby="seller-label">
-          <button type="button" data-v="">Todos</button><button type="button" data-v="particular">Particular</button><button type="button" data-v="automotora">Automotora</button>
-        </div>
-        <input id="f-seller" type="hidden">
       </section>
 
-      <!-- 4. Equipamiento (plegable) -->
+      <!-- 6. Equipamiento (plegable) -->
       <details class="f-group fold" id="g-equip">
         <summary><h3>Equipamiento</h3> <span class="group-badge" data-group="g-equip" hidden></span></summary>
         <div class="toggles" role="group" aria-label="Equipamiento">
@@ -151,15 +169,27 @@
         </div>
       </details>
 
-      <!-- 5. Más opciones (plegable) -->
+      <!-- 7. Ubicación y vendedor (plegable) -->
+      <details class="f-group fold" id="g-seller">
+        <summary><h3>Ubicación y vendedor</h3> <span class="group-badge" data-group="g-seller" hidden></span></summary>
+        <label><span>Región</span><select id="f-region"><option value="">Todo Chile</option></select></label>
+        <div class="sub-label" id="seller-label">Vende <span class="cov" data-cov="seller_type"></span></div>
+        <div class="seg" data-seg="f-seller" role="radiogroup" aria-labelledby="seller-label">
+          <button type="button" data-v="">Todos</button><button type="button" data-v="particular">Particular</button><button type="button" data-v="automotora">Automotora</button>
+        </div>
+        <input id="f-seller" type="hidden">
+        <div class="toggles" role="group" aria-label="Condiciones de venta">
+          <label><input type="checkbox" data-bool="financing"><span>Financiamiento</span></label>
+          <label><input type="checkbox" data-bool="trade_in"><span>Recibe tu auto</span></label>
+        </div>
+      </details>
+
+      <!-- 8. Más opciones (plegable) -->
       <details class="f-group fold" id="g-more">
         <summary><h3>Más opciones</h3> <span class="group-badge" data-group="g-more" hidden></span></summary>
-        <label><span>Región</span><select id="f-region"><option value="">Todo Chile</option></select></label>
-        <label class="check"><input id="f-new" type="checkbox"> Solo avisos nuevos de esta semana</label>
+        <label class="check"><input id="f-new" type="checkbox"> Solo nuevos en la base esta semana</label>
         <label class="check"><input id="f-catalog" type="checkbox" checked>
-          <span>Incluir modelos 0 km de catálogo <small class="hint block">Precios de lista "desde" publicados por las marcas, para comparar con usados.</small></span></label>
-        <label class="check"><input id="f-unknown" type="checkbox" checked>
-          <span>Incluir avisos que no informan un dato filtrado <small class="hint block">Si lo desmarcas, un filtro como "Único dueño" deja fuera los avisos que no lo dicen.</small></span></label>
+          <span>Incluir modelos 0 km de catálogo <small class="hint block">Precios de lista "desde" que publican las marcas. Son referencias, no autos disponibles puntuales.</small></span></label>
         <label class="check"><input id="f-dedup" type="checkbox" checked>
           <span>Mostrar una sola vez los autos publicados en más de un portal</span></label>
         <label><span>Portal</span><select id="f-source"><option value="">Todos</option></select></label>
@@ -259,7 +289,7 @@
         </li>
       <li><b>Tasación fiscal del SII</b>
         <p>El impuesto de transferencia es 1,5 % del mayor valor entre el precio de venta y la tasación fiscal. Con ella sabes el impuesto real.</p>
-        <a href="https://www.chileatiende.gob.cl/fichas/13438" rel="noopener" target="_blank">Consultar la tasación fiscal</a></li>
+        <a href="https://www.sii.cl/destacados/tasacion_vehiculos/2026/" rel="noopener" target="_blank">Tasación de vehículos 2026, SII</a></li>
       <li><b>Historial del auto</b>
         <p>Kilometraje registrado en revisiones técnicas, número de dueños, siniestros y si fue de flota. Hay informes pagados como Autofact.</p></li>
       <li><b>Revisión mecánica</b>
@@ -275,6 +305,7 @@
         <label><span>Tasación fiscal (opcional)</span><input id="calc-tax" type="text" inputmode="numeric" placeholder="$ 0"></label>
       </div>
       <p id="calc-out" class="calc-out" aria-live="polite">Escribe el precio para ver el costo.</p>
+      <p class="hint">Impuesto: 1,5 % del mayor valor entre el precio de venta y la tasación fiscal del SII. Inscripción: valor publicado por ChileAtiende para la transferencia ante oficial civil, consultado el 14-12-2026; se reajusta cada año. Un auto 0 km comprado en la automotora no paga este impuesto de transferencia.</p>
     </section>
   </div>
 </dialog>

@@ -518,6 +518,8 @@ function featList(d) {
     no.map((l) => `<span class="feat no" title="El aviso indica que no tiene">${esc(l)}</span>`).join("")}</div>`;
 }
 
+const fmtDate = (iso) => (iso ? new Date(iso + "T12:00:00").toLocaleDateString("es-CL", { day: "numeric", month: "short" }) : "");
+
 function card(d) {
   const f = CUR, gcv = d.common_expenses_clp, fresh = isNew(d);
   const img = d.images && d.images[0]
@@ -527,23 +529,31 @@ function card(d) {
   const costs = gcv
     ? (f.gc ? `Arriendo ${money(d.price_clp)} + gastos comunes ${money(gcv)}`
             : `+ ${money(gcv)} gastos comunes = <b>${money(d.price_clp + gcv)} al mes</b>`)
-    : `Gastos comunes: ${NI.toLowerCase()}`;
+    : f.gc ? "Total parcial: el aviso no informa gastos comunes" : `Gastos comunes: ${NI.toLowerCase()}`;
+  const drop = d.price_prev && d.price_prev > d.price_clp
+    ? `<div class="drop">Bajó de ${money(d.price_prev)} el ${fmtDate(d.price_changed)}</div>` : "";
+  // precisión de la ubicación: solo se marca cuando hay coordenadas del propio aviso (el mapa dice cuántos las tienen)
+  const loc = d.lat != null ? '<span class="loc-q" title="Coordenadas del mapa del aviso: aparece en el mapa">ubicación del aviso</span>' : "";
+  const m2 = d.area_useful_m2 != null
+    ? `<span>${Math.round(d.area_useful_m2)}<em>m² útiles${d.area_total_m2 && Math.round(d.area_total_m2) !== Math.round(d.area_useful_m2) ? ` · ${Math.round(d.area_total_m2)} totales` : ""}</em></span>`
+    : d.area_total_m2 != null ? `<span>${Math.round(d.area_total_m2)}<em>m² totales</em></span>` : spec(null, "m² útiles");
   const bed = d.bedrooms === 0 ? "Estudio" : d.bedrooms;
   const others = (d.also_in || []).map((o) => `<a href="${esc(o.url)}" target="_blank" rel="noopener">${esc(srcName(o.source))}</a>`).join(", ");
   const place = [d.address, d.comuna && !(d.address || "").includes(d.comuna) ? d.comuna : null].filter(Boolean);
   const inCmp = COMPARE.has(d.url);
   return `<article class="card" data-url="${esc(d.url)}">
     <a class="photo" href="${esc(d.url)}" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true">
-      <span class="noimg">${ICON_HOME}</span>${img}${fresh ? '<span class="tag new">Nuevo</span>' : d.project_units ? '<span class="tag">Edificio</span>' : ""}
+      <span class="noimg">${ICON_HOME}</span>${img}${fresh ? '<span class="tag new" title="Apareció por primera vez en la última actualización (no es la fecha de publicación del portal)">Nuevo en la base</span>' : d.project_units ? '<span class="tag">Edificio</span>' : ""}
     </a>
     <div class="card-body">
-      <div class="price">${d.project_units ? '<span class="pre">Desde</span>' : ""}<strong>${money(shownPrice)}</strong>${f.gc && gcv ? '<span class="pre">total mensual</span>' : ""}${uf}</div>
+      <div class="price">${d.project_units ? '<span class="pre">Desde</span>' : ""}<strong>${money(shownPrice)}</strong>${f.gc && gcv ? '<span class="pre">total mensual</span>' : f.gc ? '<span class="pre">total parcial</span>' : ""}${uf}</div>
       <div class="costs">${costs}</div>
+      ${drop}
       <h2 class="title">${esc(d.title)}</h2>
-      <div class="addr">${place.length ? esc(place.join(", ")) : esc(d.comuna || "")}</div>
+      <div class="addr">${place.length ? esc(place.join(", ")) : esc(d.comuna || "")} ${loc}</div>
       ${metroHtml(d)}
       ${d._ref != null ? `<div class="ref-dist">a ${distTxt(d._ref)} de tu punto</div>` : ""}
-      <div class="specs">${spec(bed, "dorm.")}${spec(d.bathrooms, "baños")}${spec(d.area_useful_m2 != null ? Math.round(d.area_useful_m2) : null, "m² útiles")}${d.floor != null ? `<span><em>Piso</em>${esc(d.floor)}</span>` : `<span><em>Piso</em><span class="unk">${NI.toLowerCase()}</span></span>`}</div>
+      <div class="specs">${spec(bed, "dorm.")}${spec(d.bathrooms, "baños")}${m2}${d.floor != null ? `<span><em>Piso</em>${esc(d.floor)}</span>` : `<span><em>Piso</em><span class="unk">${NI.toLowerCase()}</span></span>`}</div>
       ${featList(d)}
       <div class="card-foot">
         <div class="actions">
@@ -674,6 +684,7 @@ function openCompare() {
     ["Dormitorios", (d) => (d.bedrooms == null ? NI : d.bedrooms === 0 ? "Estudio" : d.bedrooms)],
     ["Baños", (d) => d.bathrooms ?? NI],
     ["m² útiles", (d) => (d.area_useful_m2 ? Math.round(d.area_useful_m2) : NI), (d) => d.area_useful_m2 ?? null, false],
+    ["m² totales", (d) => (d.area_total_m2 ? Math.round(d.area_total_m2) : NI), (d) => d.area_total_m2 ?? null, false],
     ["Precio por m²", (d) => (d.area_useful_m2 ? money(d.price_clp / d.area_useful_m2) : NI), (d) => (d.area_useful_m2 ? d.price_clp / d.area_useful_m2 : null)],
     ["Piso", (d) => d.floor ?? NI],
     ["Metro", (d) => metroHtml(d) || NI, near],

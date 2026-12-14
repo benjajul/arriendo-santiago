@@ -332,6 +332,44 @@ Calculados (`scraper/autos/run.py` y la página):
 - **Mismo auto en dos portales**: marca, modelo, año, km (al millar) y precio
   (±$100.000) iguales. Se muestra una vez, con links a los dos.
 
+### 5.2b Carrocería trazable e identidad del modelo (dic. 2026)
+
+Corrige lo que detectó el informe de auditoría (v2.1): sedanes y hatchbacks aparecían
+como camionetas porque la carrocería se deducía de palabras sueltas de la descripción
+("familiar", "4 puertas", "doble cabina" en el texto de la automotora).
+
+- **Identidad** (`scraper/autos/normalizer.py`): marca + **modelo completo** según
+  `catalogo_modelos.csv` (≈420 modelos curados con sus alias: "Grand Vitara", "Santa Fe",
+  "Tiggo 7", "Ram 700"…). La versión queda aparte. Ya no hay modelos como "Kia Motors".
+- **Carrocería** (`scraper/autos/carrocerias.py`) separa tres evidencias: el *campo* de
+  carrocería del portal (`body_original`, sin tocar), el *catálogo* del modelo (curado o,
+  si falta, el consenso de los campos de otros avisos) y palabras inequívocas del *título*.
+  "Camioneta" nunca se convierte en pickup. Estados: `verificado` (portal = catálogo),
+  `probable`, `pendiente`, `conflicto` y `sin_datos`; solo los dos primeros se publican.
+  Cada aviso guarda su evidencia, la versión del clasificador y del catálogo.
+- **Auditoría** (`scraper/autos/auditoria.py`): `data/auditoria_carrocerias.csv` lista
+  conflictos y pendientes para revisar; `python -m scraper.autos.auditoria evaluar` mide
+  precisión, recall, matriz de confusión, cobertura automática y tasa de revisión contra
+  `tests/carrocerias_etiquetadas.csv`. Ese conjunto son casos construidos: para una
+  medición real hay que sumar una muestra de avisos revisada por una persona.
+- **Rehacer sin leer portales:** `python -m scraper.autos.run rehacer` y
+  `python -m scraper.run --rehacer` recalculan todo desde el estado guardado.
+
+Resultado con los datos del 14-dic-2026: la carrocería publicada pasó de 6.240 avisos
+(con errores como Corolla o Swift en pickup) a ≈14.350 trazables; 20 quedan en conflicto
+para revisión y ≈3.800 pendientes (modelos que existen en dos carrocerías, como Yaris).
+
+**Otros cambios del informe:** precio de referencia con N, rango intercuartil, años,
+transmisión y confianza ("suficiente" desde 10 avisos con precios poco dispersos; si no,
+"Referencia limitada" sin color); km/año como aproximación comparada con el percentil de
+su carrocería; historia como "el aviso declara"; filtros de carrocería, historia y
+equipamiento solo con lo informado ("No identificada" como opción explícita); control
+visible de datos no informados; búsqueda libre sobre atributos confirmados con sinónimos;
+costo de transferencia parametrizado (1,5 % del mayor valor entre precio y tasación,
+inscripción $39.240 según ChileAtiende, consultado 14-12-2026); catálogo 0 km separado;
+avisos de desarme fuera de la página; rebajas de precio visibles (arriendos y autos);
+m² totales y "total parcial" en arriendos.
+
 ### 5.3 La página
 
 `docs/autos/` usa la hoja de estilos de arriendos (`../style.css`) más

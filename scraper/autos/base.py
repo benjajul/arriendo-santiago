@@ -82,7 +82,8 @@ SPEC_MAP = {
     "kilometros": "km", "kilometraje": "km", "km": "km", "recorrido": "km",
     "combustible": "fuel", "tipo de combustible": "fuel",
     "transmision": "transmission", "caja": "transmission", "tipo de transmision": "transmission",
-    "carroceria": "body", "tipo de carroceria": "body", "tipo de vehiculo": "body", "categoria": "body",
+    "carroceria": "body_original", "tipo de carroceria": "body_original", "tipo de vehiculo": "body_original",
+    "categoria": "body_original",
     "traccion": "traction", "motor": "engine_l", "cilindrada": "engine_l",
     "potencia": "power_hp", "puertas": "doors", "cantidad de puertas": "doors",
     "asientos": "seats", "pasajeros": "seats", "color": "color", "condicion": "condition",
@@ -100,7 +101,7 @@ SPEC_MAP = {
 INT_SPECS = {"year", "km", "power_hp", "doors", "seats", "owners", "airbags"}
 BOOL_SPECS = {"single_owner", "air_conditioning", "rear_camera", "parking_sensors", "abs", "sunroof",
               "alloy_wheels", "leather", "carplay", "financing", "trade_in", "warranty"}
-TEXT_RULES = {"fuel": ax.fuel, "transmission": ax.transmission, "body": ax.body, "traction": ax.traction}
+TEXT_RULES = {"fuel": ax.fuel, "transmission": ax.transmission, "traction": ax.traction}
 
 
 def set_spec(car: Car, field: str, value) -> None:
@@ -148,7 +149,7 @@ KEYS = {
     "version": ("version", "trim", "variant"),
     "fuel": ("fuelType", "fuel", "combustible"),
     "transmission": ("vehicleTransmission", "transmission", "transmision", "gearbox"),
-    "body": ("bodyType", "body", "carroceria", "bodyStyle"),
+    "body_original": ("bodyType", "body", "carroceria", "bodyStyle"),
     "color": ("color",),
     "doors": ("numberOfDoors", "doors", "puertas"),
     "traction": ("driveWheelConfiguration", "traction", "traccion"),
@@ -224,7 +225,7 @@ def car_from_obj(d: dict, car: Car) -> None:
     cond = norm(_scalar(d.get("itemCondition")) or "")
     if cond and car.condition is None:
         car.condition = "nuevo" if "new" in cond else "usado" if "used" in cond else None
-    for field in ("brand", "model", "version", "year", "km", "fuel", "transmission", "body", "color",
+    for field in ("brand", "model", "version", "year", "km", "fuel", "transmission", "body_original", "color",
                   "doors", "traction", "region", "city"):
         v = _first(d, KEYS[field])
         if v is not None:

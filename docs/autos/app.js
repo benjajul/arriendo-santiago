@@ -7,10 +7,14 @@ const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const fmt = new Intl.NumberFormat("es-CL");
 const PAGE = 48;
 const THIS_YEAR = new Date().getFullYear();
-const TRANSFER_TAX = 0.015;   // impuesto a la transferencia: 1,5 % del mayor valor entre precio y tasación fiscal
-const REGISTRY_FEE = 36030;   // arancel de inscripción del Registro Civil (aprox.; se reajusta cada año)
+// Costo de transferencia de un usado. Revisar cada año: el arancel se reajusta.
+const TRANSFER = {
+  tasa: 0.015,          // impuesto: 1,5 % del MAYOR valor entre precio de venta y tasación fiscal (SII)
+  inscripcion: 39240,   // inscripción en el Registro de Vehículos Motorizados
+  fuente: "ChileAtiende, ficha 3343 (transferencia ante oficial civil)",
+  consultado: "14-12-2026",
+};
 const DEAL_BAND = 0.05;       // ±5 % de la mediana se considera "en línea"
-const HIGH_KM_YEAR = 25000;   // sobre esto, el uso anual es alto
 const SOURCE_NAMES = { chileautos: "Chileautos", yapo: "Yapo", mercadolibre: "Mercado Libre", kavak: "Kavak",
   autocorp: "Autocorp Seminuevos", derco: "Derco" };  // los nombres de portales nuevos llegan en meta.json
 const FEATURES = {
@@ -19,9 +23,17 @@ const FEATURES = {
   air_conditioning: "Aire acondicionado", rear_camera: "Cámara de retroceso", parking_sensors: "Sensores de estacionamiento",
   carplay: "CarPlay / Android Auto", leather: "Tapiz de cuero", sunroof: "Techo solar", alloy_wheels: "Llantas de aleación",
 };
-const BODY_NAMES = { "pick-up": "Camioneta", suv: "SUV", "sedán": "Sedán", hatchback: "Hatchback", "station wagon": "Station wagon",
-  minivan: "Minivan", "coupé": "Coupé", "furgón": "Furgón", convertible: "Convertible" };
-const DEFAULT_CHECKED = new Set(["f-unknown", "f-dedup", "f-catalog"]);
+const BODY_NAMES = { "pick-up": "Pickup", suv: "SUV", "sedán": "Sedán", hatchback: "Hatchback", "station wagon": "Station wagon",
+  minivan: "Minivan", "coupé": "Coupé", "furgón": "Furgón", convertible: "Convertible", "minibús": "Minibús", chasis: "Chasis",
+  __none: "No identificada" };
+const BODY_STATUS = { verificado: "coincide con el catálogo del modelo y el portal", probable: "según el catálogo del modelo o el portal" };
+// Búsqueda libre: solo atributos confirmados en los datos, con sinónimos controlados
+const SYN = {
+  "pick-up": "pickup pick-up camioneta", suv: "suv camioneta", "station wagon": "station wagon familiar",
+  "diésel": "diesel petrolero", "automática": "automatica automatico", manual: "manual mecanico",
+  "4x4": "4x4 traccion", awd: "awd 4x4 traccion integral",
+};
+const DEFAULT_CHECKED = new Set(["f-dedup", "f-catalog"]);
 const MANUAL_INPUTS = new Set(["f-brand-q", "f-model-q", "f-pmin", "f-pmax", "f-ymin", "f-ymax"]);
 
 let ALL = [], FILTERED = [], shown = PAGE, CUR = null, FIRST_DAY = "";
@@ -37,14 +49,18 @@ const digits = (v) => { const d = String(v || "").replace(/\D/g, ""); return d =
 const debounce = (fn, ms) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
 const toggle = (set, v) => (set.has(v) ? set.delete(v) : set.add(v));
 const cap = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
-const modelKey = (d) => (d.brand && d.model ? `${d.brand}|${d.model.split(" ")[0]}` : null);
+// Marca + modelo COMPLETO (el scraper ya lo normaliza con el catálogo: "Grand Vitara", "Santa Fe", "Tiggo 7")
+const modelKey = (d) => (d.brand && d.model ? `${d.brand}|${d.model}` : null);
 const ICON_EXT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>';
 const ICON_CAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16v-4l2.5-5h13L21 12v4z"/><circle cx="7.5" cy="16.5" r="2"/><circle cx="16.5" cy="16.5" r="2"/></svg>';
 
-// costo de compra (sin la tasación fiscal, el impuesto es un mínimo: se calcula sobre el precio)
-const transferCost = (price, fiscal = 0) => Math.round(Math.max(price, fiscal || 0) * TRANSFER_TAX) + REGISTRY_FEE;
+// costo de compra: sin la tasación fiscal el impuesto es un mínimo (se calcula sobre el precio)
+const transferCost = (price, fiscal = 0) => Math.round(Math.max(price, fiscal || 0) * TRANSFER.tasa) + TRANSFER.inscripcion;
+const TRANSFER_NOTE = `Impuesto 1,5 % calculado sobre el precio: si la tasación fiscal del SII es mayor, se paga sobre ella. `
+  + `Inscripción $${new Intl.NumberFormat("es-CL").format(TRANSFER.inscripcion)} (${TRANSFER.fuente}, consultado el ${TRANSFER.consultado}). No incluye notaría.`;
 const buyCost = (d) => (d.condition === "nuevo" ? d.price_clp : d.price_clp + transferCost(d.price_clp));
 const dealRatio = (d) => (d.ref_price ? d.price_clp / d.ref_price - 1 : null);
+const refOk = (d) => d.ref_price && d.ref_conf === "suficiente";
 const kmYear = (d) => (d.km != null && d.year ? Math.round(d.km / Math.max(1, THIS_YEAR - d.year + (d.year >= THIS_YEAR ? 1 : 0))) : null);
 const weekAgo = () => new Date(Date.now() - 8 * 864e5).toISOString().slice(0, 10);
 const isNew = (d) => d.first_seen > FIRST_DAY && d.first_seen >= weekAgo();
@@ -71,7 +87,16 @@ async function init() {
   }
   FIRST_DAY = ALL.reduce((m, d) => (d.first_seen && d.first_seen < m ? d.first_seen : m), "9999");
   ALL.forEach((d) => {
-    d._hay = norm([d.title, d.brand, d.model, d.version, d.year, d.fuel, d.transmission, d.body, d.region, d.city, d.seller, d.color].join(" "));
+    const confirmed = [
+      d.single_owner && "unico dueno", d.maintenance_ok && "mantenciones al dia", d.papers_ok && "papeles al dia",
+      d.crashed === false && "sin choques", d.warranty && "garantia", d.financing && "financiamiento credito",
+      d.trade_in && "parte de pago recibe auto", d.air_conditioning && "aire acondicionado",
+      d.rear_camera && "camara retroceso", d.parking_sensors && "sensores", d.carplay && "carplay android auto",
+      d.leather && "cuero", d.sunroof && "techo solar sunroof", d.alloy_wheels && "llantas",
+      d.condition === "nuevo" && "0km nuevo", d.condition === "seminuevo" && "seminuevo", d.catalog && "catalogo",
+    ];
+    d._hay = norm([d.title, d.brand, d.model, d.version, d.year, d.fuel, SYN[d.fuel], d.transmission, SYN[d.transmission],
+      d.body, SYN[d.body], d.traction, SYN[d.traction], d.region, d.city, d.seller, d.color, ...confirmed].filter(Boolean).join(" "));
     d._mk = modelKey(d);
   });
   showMeta(meta);
@@ -79,6 +104,7 @@ async function init() {
   buildModels();
   buildSelect("#f-region", ALL.map((d) => d.region), (a, b) => a.localeCompare(b, "es"));
   buildSelect("#f-source", ALL.map((d) => d.source), null, srcName);
+  showCoverage();
   bindControls();
   restoreFromHash();
   apply();
@@ -93,6 +119,23 @@ function showMeta(meta) {
   $("#meta").textContent = `Avisos recopilados semanalmente${list ? ` desde ${list}` : ""}. Actualizado el ${when}.`;
   if (list) $("#foot-sources").textContent = list;
   $("#foot-updated").textContent = `Última actualización: ${when}.`;
+}
+
+// Cuántos avisos informan cada dato: se muestra junto a los filtros con poca cobertura
+function showCoverage() {
+  const n = ALL.length || 1;
+  $$(".cov").forEach((el) => {
+    const pct = Math.round(100 * ALL.filter((d) => d[el.dataset.cov]).length / n);
+    el.textContent = pct < 90 ? `· lo informa el ${pct} %` : "";
+    el.title = "Porcentaje de avisos que trae este dato. Los demás se tratan según la opción de arriba sobre datos no informados.";
+  });
+  for (const [box, field] of [["#f-fuel", "fuel"], ["#f-body", "body"]]) {
+    const c = counts(ALL.map((d) => d[field] || "__none"));
+    $$(`${box} input`).forEach((i) => {
+      const span = i.nextElementSibling;
+      span.insertAdjacentHTML("beforeend", ` <small class="n">${fmt.format(c[i.value] || 0)}</small>`);
+    });
+  }
 }
 
 function counts(values) {
@@ -177,7 +220,7 @@ function bindControls() {
   $$(".close-filters").forEach((b) => b.addEventListener("click", () => openFilters(false)));
   $(".scrim").addEventListener("click", () => openFilters(false));
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") openFilters(false); });
-  $("#notice").addEventListener("click", (e) => { if (e.target.closest("[data-act=strict]")) { $("#f-unknown").checked = false; apply(); } });
+  $("#notice").addEventListener("click", (e) => { if (e.target.closest("[data-act=strict]")) { $("#f-unkmode").value = "0"; apply(); } });
 
   const clearHandler = (e) => {
     const b = e.target.closest("button[data-clear]"); if (!b) return;
@@ -224,7 +267,7 @@ function readFilters() {
     x4: $("#f-4x4").checked,
     bools: $$("[data-bool]").filter((c) => c.checked).map((c) => c.dataset.bool),
     region: $("#f-region").value, source: $("#f-source").value,
-    unk: $("#f-unknown").checked, dedup: $("#f-dedup").checked, onlyNew: $("#f-new").checked,
+    unk: $("#f-unkmode").value !== "0", dedup: $("#f-dedup").checked, onlyNew: $("#f-new").checked,
     catalog: $("#f-catalog").checked,
   };
 }
@@ -252,7 +295,7 @@ function apply() {
     if (!f.catalog && d.catalog) continue;
     if (f.region && d.region !== f.region) continue;
     if (f.onlyNew && !isNew(d)) continue;
-    if (f.below && !(d.ref_price && d.price_clp < d.ref_price)) continue;
+    if (f.below && !(refOk(d) && d.price_clp < d.ref_price && dealRatio(d) > -0.4)) continue;
     let unk = false;
     const check = (v, ok) => { const r = pass(v, ok); if (r === "u") unk = true; return r; };
     if ((f.ymin != null || f.ymax != null) && !check(d.year, (y) => (f.ymin == null || y >= f.ymin) && (f.ymax == null || y <= f.ymax))) continue;
@@ -261,9 +304,11 @@ function apply() {
     if (f.trans && !check(d.transmission, (t) => t === f.trans)) continue;
     if (f.seller && !check(d.seller_type, (s) => s === f.seller)) continue;
     if (sel.fuel.size && !check(d.fuel, (x) => sel.fuel.has(x))) continue;
-    if (sel.body.size && !check(d.body, (x) => sel.body.has(x))) continue;
+    // carrocería: la no identificada solo aparece si se elige "No identificada"
+    if (sel.body.size && !sel.body.has(d.body || "__none")) continue;
     if (f.x4 && !check(d.traction, (t) => t === "4x4" || t === "awd")) continue;
-    if (!f.bools.every((b) => check(boolOf(d, b), (v) => v === true))) continue;
+    // historia y equipamiento: solo lo que el aviso declara (no informado no equivale a sí)
+    if (!f.bools.every((b) => boolOf(d, b) === true)) continue;
     d._unk = unk;
     out.push(d);
   }
@@ -291,7 +336,8 @@ function sortList(arr, f) {
   const by = {
     price: (a, b) => priceOf(a, f) - priceOf(b, f),
     "-price": (a, b) => priceOf(b, f) - priceOf(a, f),
-    deal: (a, b) => last(dealRatio(a)) - last(dealRatio(b)),
+    // primero referencias suficientes y diferencias creíbles (más de 40 % bajo la mediana va al final)
+    deal: (a, b) => (refOk(b) - refOk(a)) || ((dealRatio(a) ?? 0) <= -0.4) - ((dealRatio(b) ?? 0) <= -0.4) || last(dealRatio(a)) - last(dealRatio(b)),
     km: (a, b) => last(a.km) - last(b.km),
     "-year": (a, b) => (b.year || 0) - (a.year || 0) || a.price_clp - b.price_clp,
     kmy: (a, b) => last(kmYear(a)) - last(kmYear(b)),
@@ -309,15 +355,17 @@ function renderActiveChips(f) {
   sel.models.forEach((m) => add(m.replace("|", " "), "model", m));
   if (f.pmin != null || f.pmax != null) add(`${f.pmin != null ? "desde " + money(f.pmin) : ""}${f.pmin != null && f.pmax != null ? " " : ""}${f.pmax != null ? "hasta " + money(f.pmax) : ""}`, "price");
   if (f.total) add("costo de compra", "total");
-  if (f.below) add("bajo precio de referencia", "below");
+  if (f.below) add("bajo la mediana comparable", "below");
+  if (!f.unk) add("sin avisos que no informan el dato", "unk");
   if (f.ymin != null || f.ymax != null) add(f.ymin != null && f.ymax != null ? `años ${f.ymin} a ${f.ymax}` : f.ymin != null ? `${f.ymin} o más nuevo` : `${f.ymax} o más antiguo`, "year");
   if (f.kmmax != null) add(`hasta ${fmt.format(f.kmmax)} km`, "kmmax");
   if (f.cond) add(cap(f.cond), "cond");
   if (f.trans) add(cap(f.trans), "trans");
   sel.fuel.forEach((x) => add(cap(x), "fuel", x));
-  sel.body.forEach((x) => add(BODY_NAMES[x] || x, "body", x));
+  sel.body.forEach((x) => add(x === "__none" ? "Carrocería no identificada" : BODY_NAMES[x] || x, "body", x));
   if (f.x4) add("4x4 o integral", "x4");
-  f.bools.forEach((b) => add(FEATURES[b], "bool", b));
+  f.bools.forEach((b) => add(["single_owner", "maintenance_ok", "papers_ok", "no_crash", "warranty"].includes(b)
+    ? `${FEATURES[b]} (según el aviso)` : FEATURES[b], "bool", b));
   if (f.seller) add(f.seller === "particular" ? "Vende un particular" : "Vende una automotora", "seller");
   if (f.region) add(`Región ${f.region}`, "region");
   if (f.source) add(srcName(f.source), "source");
@@ -357,6 +405,7 @@ function clearOne(key, v) {
     case "price": set("#f-pmin"); set("#f-pmax"); break;
     case "total": $("#f-total").checked = false; break;
     case "below": $("#f-below").checked = false; break;
+    case "unk": $("#f-unkmode").value = ""; break;
     case "year": set("#f-ymin"); set("#f-ymax"); break;
     case "kmmax": set("#f-kmmax"); break;
     case "cond": set("#f-cond"); break;
@@ -400,41 +449,58 @@ const spec2 = (v, extra, what) => (v == null || v === ""
 const REGION_DE = { "Biobío": "del Biobío", Maule: "del Maule", "Araucanía": "de La Araucanía", Metropolitana: "Metropolitana" };
 const regionTxt = (r) => (r ? `Región ${REGION_DE[r] || "de " + r}` : "");
 
+// Precio frente a avisos comparables: dice cuántos son, y solo colorea si la referencia es suficiente
+function refDetail(d) {
+  const yrs = d.ref_years ? `${d.year - 1} a ${d.year + 1}` : `${d.year}`;
+  return `Mediana de ${d.ref_n} avisos de ${carName(d)} ${yrs}${d.ref_trans ? `, ${d.transmission}` : ""}: ${money(d.ref_price)}. `
+    + `La mitad central pide entre ${money(d.ref_p25)} y ${money(d.ref_p75)}. Es lo que piden avisos parecidos, no una tasación.`;
+}
 function dealHtml(d) {
   const r = dealRatio(d);
-  if (r == null) return "";
+  if (r == null || d.catalog) return "";
+  if (!refOk(d)) return `<span class="deal" title="${esc(refDetail(d))}">Referencia limitada · ${d.ref_n} avisos</span>`;
   const pct = Math.round(Math.abs(r) * 100);
-  const base = `frente a ${d.ref_n} ${carName(d)} ${d.ref_years ? `de ${d.year - 1} a ${d.year + 1}` : `del ${d.year}`} (mediana ${money(d.ref_price)})`;
-  if (r <= -DEAL_BAND) return `<span class="deal low" title="${esc(base)}">${pct} % bajo la referencia</span>`;
-  if (r >= DEAL_BAND) return `<span class="deal high" title="${esc(base)}">${pct} % sobre la referencia</span>`;
-  return `<span class="deal" title="${esc(base)}">En línea con la referencia</span>`;
+  // muy lejos de la mediana suele ser otra versión, un error de precio o un auto para repuestos
+  if (r <= -0.4) return `<span class="deal" title="${esc(refDetail(d))}">${pct} % bajo la mediana: revisa que sea el mismo modelo y versión</span>`;
+  if (r <= -DEAL_BAND) return `<span class="deal low" title="${esc(refDetail(d))}">${pct} % bajo la mediana de ${d.ref_n} avisos comparables</span>`;
+  if (r >= DEAL_BAND) return `<span class="deal high" title="${esc(refDetail(d))}">${pct} % sobre la mediana de ${d.ref_n} avisos comparables</span>`;
+  return `<span class="deal" title="${esc(refDetail(d))}">En la mediana de ${d.ref_n} avisos comparables</span>`;
 }
 
+const KMY_GROUP = { todos: "los autos usados", "pick-up": "las pickup", suv: "los SUV", "sedán": "los sedán", hatchback: "los hatchback" };
 function kmHtml(d) {
   const ky = kmYear(d);
-  if (ky == null || d.km === 0) return "";
-  return `<div class="kmy">≈ <b>${fmt.format(ky)} km por año</b>${ky > HIGH_KM_YEAR ? ' <span class="warn">uso alto</span>' : ""}</div>`;
+  if (ky == null || d.km === 0 || d.catalog || (d.km < 1000 && d.year < THIS_YEAR - 1)) return "";   // km sospechoso
+  let ctx = "";
+  if (d.kmy_pct != null) {
+    const g = KMY_GROUP[d.kmy_group] || `los ${BODY_NAMES[d.kmy_group] || d.kmy_group}`;
+    if (d.kmy_pct > 1 && d.kmy_pct < 99) ctx = d.kmy_pct >= 50 ? ` · más que el ${d.kmy_pct} % de ${g}` : ` · menos que el ${100 - d.kmy_pct} % de ${g}`;
+  }
+  return `<div class="kmy" title="Aproximación: kilometraje dividido por los años desde el año del modelo.">≈ <b>${fmt.format(ky)} km por año</b>${ctx}</div>`;
 }
 
-// Historia (lo que más pesa al comprar) primero, después equipamiento
-function featList(d, max = 5) {
-  const good = [
-    d.single_owner && "Único dueño", d.owners > 1 && `${d.owners} dueños`, d.maintenance_ok && "Mantenciones al día",
-    d.papers_ok && "Papeles al día", d.crashed === false && "Sin choques", d.warranty && "Garantía",
-  ].filter(Boolean);
-  const bad = [d.crashed && "Tuvo choques"].filter(Boolean);
-  const other = [
-    d.financing && "Financiamiento", d.trade_in && "Recibe tu auto", d.negotiable && "Conversable",
+// Lo que el aviso DECLARA sobre su historia (no verificado), en una línea aparte del equipamiento
+function declaredHtml(d) {
+  const yes = [d.single_owner && "único dueño", d.owners > 1 && `${d.owners} dueños`, d.maintenance_ok && "mantenciones al día",
+    d.papers_ok && "papeles al día", d.crashed === false && "sin choques", d.warranty && "garantía"].filter(Boolean);
+  const warn = d.crashed ? '<span class="warn">menciona choques</span>' : "";
+  if (!yes.length && !warn) return "";
+  return `<div class="declared" title="Según el texto del aviso. Confírmalo con documentos antes de comprar.">El aviso declara: ${esc(yes.join(", "))}${yes.length && warn ? ", " : ""}${warn}</div>`;
+}
+
+function featList(d, max = 4) {
+  const all = [
     d.traction === "4x4" && "4x4", d.traction === "awd" && "Tracción integral",
+    d.financing && "Financiamiento", d.trade_in && "Recibe tu auto", d.negotiable && "Conversable",
     d.air_conditioning && "Aire acondicionado", d.rear_camera && "Cámara de retroceso", d.parking_sensors && "Sensores",
     d.carplay && "CarPlay / Android Auto", d.leather && "Cuero", d.sunroof && "Techo solar", d.alloy_wheels && "Llantas de aleación",
     d.airbags && `${d.airbags} airbags`,
   ].filter(Boolean);
-  const all = [...bad.map((l) => [l, "bad"]), ...good.map((l) => [l, "good"]), ...other.map((l) => [l, ""])];
   const vis = all.slice(0, max), rest = all.length - vis.length;
   const no = [d.air_conditioning === false && "Aire acondicionado"].filter(Boolean);
-  return `<div class="feats">${vis.map(([l, c]) => `<span class="feat${c ? " " + c : ""}">${esc(l)}</span>`).join("")}${
-    rest > 0 ? `<span class="feat more" title="${esc(all.slice(max).map(([l]) => l).join(", "))}">+${rest} más</span>` : ""}${
+  if (!all.length && !no.length) return "";
+  return `<div class="feats">${vis.map((l) => `<span class="feat">${esc(l)}</span>`).join("")}${
+    rest > 0 ? `<span class="feat more" title="${esc(all.slice(max).join(", "))}">+${rest} más</span>` : ""}${
     no.map((l) => `<span class="feat no" title="El aviso indica que no tiene">${esc(l)}</span>`).join("")}</div>`;
 }
 
@@ -442,7 +508,7 @@ function card(d) {
   const f = CUR;
   const img = d.images && d.images[0]
     ? `<img loading="lazy" decoding="async" src="${esc(d.images[0])}" alt="" width="400" height="250" referrerpolicy="no-referrer" onerror="this.remove()">` : "";
-  const tags = [isNew(d) && '<span class="tag new">Nuevo aviso</span>',
+  const tags = [isNew(d) && '<span class="tag new">Nuevo en la base</span>',
     d.catalog && '<span class="tag cond-nuevo">0 km · catálogo</span>',
     !d.catalog && d.condition === "nuevo" && '<span class="tag cond-nuevo">0 km</span>',
     d.condition === "seminuevo" && '<span class="tag cond-seminuevo">Seminuevo</span>'].filter(Boolean).slice(0, 2).join("");
@@ -452,22 +518,26 @@ function card(d) {
     ? `Precio de lista${d.price_max_clp ? ` hasta ${money(d.price_max_clp)} según versión` : ""}. Revisa versiones y bonos en el sitio de la marca`
     : d.condition === "nuevo"
     ? "Auto nuevo: pregunta qué incluye el precio (inscripción, impuesto verde, gastos de entrega)"
-    : f.total ? `Precio ${money(d.price_clp)} + transferencia desde ${money(transferCost(d.price_clp))}`
-      : `+ transferencia desde ${money(transferCost(d.price_clp))} = <b>${money(buyCost(d))}</b>`;
+    : f.total ? `<span title="${esc(TRANSFER_NOTE)}">Precio ${money(d.price_clp)} + transferencia desde ${money(transferCost(d.price_clp))}</span>`
+      : `<span title="${esc(TRANSFER_NOTE)}">+ transferencia desde ${money(transferCost(d.price_clp))} = <b>${money(buyCost(d))}</b> estimado</span>`;
+  const body = d.body ? `<span class="body-tag" title="Carrocería ${esc(BODY_STATUS[d.body_status] || "")}">${esc(BODY_NAMES[d.body] || d.body)}</span>` : "";
   const where = d.city && d.city !== d.region ? `${d.city}${d.region ? `, ${regionTxt(d.region)}` : ""}` : regionTxt(d.region);
   const who = d.seller_type === "automotora" ? `Automotora${d.seller ? ` <b>${esc(d.seller)}</b>` : ""}` : d.seller_type === "particular" ? "Particular" : "";
   const others = (d.also_in || []).map((o) => `<a href="${esc(o.url)}" target="_blank" rel="noopener">${esc(srcName(o.source))}</a>`).join(", ");
   const engine = d.engine_l ? `${String(d.engine_l).replace(".", ",")} L` : null;
-  return `<article class="card" data-url="${esc(d.url)}">
+  return `<article class="card${d.catalog ? " catalog" : ""}" data-url="${esc(d.url)}">
+    ${d.catalog ? '<div class="catalog-note">Referencia de catálogo 0 km · no es un aviso de un auto puntual</div>' : ""}
     <a class="photo" href="${esc(d.url)}" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true">
       <span class="noimg">${ICON_CAR}</span>${img}${tags}
     </a>
     <div class="card-body">
       <div class="price">${d.catalog ? '<span class="pre">Desde</span>' : ""}<strong>${money(f.total ? buyCost(d) : d.price_clp)}</strong>${f.total && d.condition !== "nuevo" ? '<span class="pre">costo de compra</span>' : ""}${dealHtml(d)}</div>
       <div class="costs">${cost}</div>
-      <h2 class="title">${esc(name)}${ver}</h2>
+      ${d.price_prev && d.price_prev > d.price_clp ? `<div class="drop">Bajó de ${money(d.price_prev)} el ${new Date(d.price_changed + "T12:00:00").toLocaleDateString("es-CL", { day: "numeric", month: "short" })}</div>` : ""}
+      <h2 class="title">${esc(name)}${ver}${body}</h2>
       <div class="specs">${d.catalog ? '<span>Nuevo<em>modelo actual</em></span>' : spec(d.year, "año")}${spec(d.km != null ? fmt.format(d.km) : null, "km")}${spec2(cap(d.transmission), "", "Transmisión no informada")}${spec2(cap(d.fuel), engine || "", "Combustible no informado")}</div>
       ${kmHtml(d)}
+      ${declaredHtml(d)}
       ${featList(d)}
       ${where || who ? `<div class="seller">${[esc(where), who].filter(Boolean).join(" · ")}</div>` : ""}
       <div class="card-foot">
@@ -536,12 +606,12 @@ function syncCompare() {
 function openCompare() {
   const ds = [...COMPARE.values()];
   const best = (vals, low = true) => { const ok = vals.filter((v) => v != null); if (ok.length < 2) return null; return low ? Math.min(...ok) : Math.max(...ok); };
-  const yn = (v) => (v == null ? NI : v ? "Sí" : "No");
+  const yn = (v) => (v == null ? '<span class="unk">No informado</span>' : v ? "Sí" : "No");
   const rows = [
     ["", (d) => (d.images && d.images[0] ? `<img src="${esc(d.images[0])}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : "")],
     ["Precio", (d) => (d.catalog ? `desde ${money(d.price_clp)}` : money(d.price_clp)), (d) => d.price_clp],
-    ["Costo de compra", (d) => (d.condition === "nuevo" ? `${money(d.price_clp)} (nuevo)` : `desde ${money(buyCost(d))}`), (d) => buyCost(d)],
-    ["Precio de referencia", (d) => (d.ref_price ? `${money(d.ref_price)} <small>(${d.ref_n} avisos)</small>` : NI)],
+    ["Costo de compra estimado", (d) => (d.catalog ? "Precio de lista" : d.condition === "nuevo" ? `${money(d.price_clp)} (0 km)` : `desde ${money(buyCost(d))}`), (d) => (d.catalog ? null : buyCost(d))],
+    ["Mediana de comparables", (d) => (d.ref_price ? `${money(d.ref_price)} <small>(${d.ref_n} avisos${refOk(d) ? "" : ", referencia limitada"})</small>` : NI)],
     ["Frente a la referencia", (d) => { const r = dealRatio(d); if (r == null) return NI; const n = Math.round(Math.abs(r) * 100); return n ? `${r > 0 ? "+" : "−"}${n} %` : "0 %"; }, dealRatio],
     ["Año", (d) => d.year ?? NI, (d) => d.year ?? null, false],
     ["Kilometraje", (d) => (d.km != null ? `${fmt.format(d.km)} km` : NI), (d) => d.km ?? null],
@@ -549,13 +619,13 @@ function openCompare() {
     ["Estado", (d) => cap(d.condition) || NI],
     ["Combustible", (d) => cap(d.fuel) || NI],
     ["Transmisión", (d) => cap(d.transmission) || NI],
-    ["Carrocería", (d) => BODY_NAMES[d.body] || d.body || NI],
+    ["Carrocería", (d) => (d.body ? `${BODY_NAMES[d.body] || d.body} <small>(${d.body_status})</small>` : "No identificada")],
     ["Motor", (d) => (d.engine_l ? `${String(d.engine_l).replace(".", ",")} L` : NI)],
     ["Tracción", (d) => (d.traction ? d.traction.toUpperCase() : NI)],
-    ["Dueños", (d) => (d.single_owner ? "Único dueño" : d.owners ? d.owners : NI)],
-    ["Mantenciones al día", (d) => yn(d.maintenance_ok)],
-    ["Papeles al día", (d) => yn(d.papers_ok)],
-    ["Choques", (d) => (d.crashed == null ? NI : d.crashed ? "Sí, según el aviso" : "Sin choques")],
+    ["Único dueño (según el aviso)", (d) => (d.owners > 1 ? `No (${d.owners} dueños)` : yn(d.single_owner))],
+    ["Mantenciones al día (según el aviso)", (d) => yn(d.maintenance_ok)],
+    ["Papeles al día (según el aviso)", (d) => yn(d.papers_ok)],
+    ["Choques (según el aviso)", (d) => (d.crashed == null ? '<span class="unk">No informado</span>' : d.crashed ? "Menciona choques" : "Declara sin choques")],
     ["Vende", (d) => (d.seller_type ? cap(d.seller_type) + (d.seller ? `: ${esc(d.seller)}` : "") : NI)],
     ["Ubicación", (d) => esc([d.city, regionTxt(d.region)].filter(Boolean).join(", ") || NI)],
     ["Equipamiento", (d) => featList(d, 20).replace(/<\/?div[^>]*>/g, "") || NI],
@@ -566,7 +636,7 @@ function openCompare() {
     return `<tr><th scope="row">${label}</th>${ds.map((d) => `<td class="${b != null && val(d) === b ? "best" : ""}">${show(d)}</td>`).join("")}</tr>`;
   }).join("");
   $("#compare-body").innerHTML = `<table class="cmp-table"><thead><tr><th></th>${ds.map((d) => `<th scope="col">${esc(carName(d))} ${esc(d.year || "")}</th>`).join("")}</tr></thead><tbody>${body}</tbody></table>
-    <p class="hint">En verde, el mejor valor de cada fila (menor precio, menos km, más nuevo). El costo de compra suma el impuesto de transferencia calculado sobre el precio; si la tasación fiscal es mayor, el impuesto también lo es.</p>`;
+    <p class="hint">En verde, el mejor valor de cada fila (menor precio, menos km, más nuevo). ${esc(TRANSFER_NOTE)}</p>`;
   $("#compare-dialog").showModal();
 }
 
@@ -580,9 +650,11 @@ function bindGuide() {
     const p = digits($("#calc-price").value), t = digits($("#calc-tax").value);
     for (const id of ["#calc-price", "#calc-tax"]) { const n = digits($(id).value); $(id).value = n == null ? "" : fmt.format(n); }
     if (!p) { $("#calc-out").textContent = "Escribe el precio para ver el costo."; return; }
-    const tax = Math.round(Math.max(p, t || 0) * TRANSFER_TAX);
-    $("#calc-out").innerHTML = `Pagas en total <b>${money(p + tax + REGISTRY_FEE)}</b>
-      <small>Impuesto ${money(tax)} (1,5 % de ${money(Math.max(p, t || 0))}${t > p ? ", la tasación fiscal, porque es mayor que el precio" : ""}) + inscripción en el Registro Civil ≈ ${money(REGISTRY_FEE)}. Si se hace ante notario, suma su cobro.</small>`;
+    const tax = Math.round(Math.max(p, t || 0) * TRANSFER.tasa);
+    $("#calc-out").innerHTML = `Pagas en total <b>${money(p + tax + TRANSFER.inscripcion)}</b>${t ? "" : " como mínimo"}
+      <small>Impuesto ${money(tax)} (1,5 % de ${money(Math.max(p, t || 0))}${t > p ? ", la tasación fiscal, porque es mayor que el precio" : t ? ", el precio, porque es mayor que la tasación" : ""})
+      + inscripción ${money(TRANSFER.inscripcion)} (${esc(TRANSFER.fuente)}, consultado el ${TRANSFER.consultado}).
+      ${t ? "" : "Sin la tasación fiscal el impuesto puede ser mayor. "}Si se hace ante notario, suma su cobro.</small>`;
   };
   ["#calc-price", "#calc-tax"].forEach((id) => $(id).addEventListener("input", debounce(calc, 300)));
 }

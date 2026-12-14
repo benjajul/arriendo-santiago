@@ -205,7 +205,6 @@ def enrich(car, text: str) -> None:
         "km": lambda: km(raw),
         "transmission": lambda: transmission(raw),
         "fuel": lambda: fuel(raw),
-        "body": lambda: body(raw),
         "traction": lambda: traction(raw),
         "engine_l": lambda: engine_l(raw),
         "power_hp": lambda: power_hp(raw),

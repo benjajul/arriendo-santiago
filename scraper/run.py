@@ -161,8 +161,21 @@ def reprice_uf(items: list[dict], uf: float) -> None:
             d["price_clp"] = int(round(d["price"]))
 
 
+def last_change(d: dict):
+    """(precio anterior, fecha del cambio) según price_history, o (None, None)."""
+    hist = [h for h in d.get("price_history") or [] if h and h[1]]
+    for i in range(len(hist) - 1, 0, -1):
+        if hist[i][1] != hist[i - 1][1]:
+            return hist[i - 1][1], hist[i][0]
+    return None, None
+
+
 def publishable(d: dict) -> dict:
     out = {k: v for k, v in d.items() if k not in NOT_PUBLISHED}
+    prev, when = last_change(d)
+    # Solo cambios reales del aviso: en avisos en UF el precio en pesos cambia con la UF, no con el dueño
+    if prev and d.get("price_clp") and d.get("currency") != "UF" and abs(prev - d["price_clp"]) / prev >= 0.01:
+        out["price_prev"], out["price_changed"] = prev, when
     if out.get("currency") != "UF":  # en pesos basta price_clp
         out.pop("currency", None)
         out.pop("price", None)
@@ -202,10 +215,14 @@ def main(argv=None):
     ap.add_argument("--max-details", type=int)
     ap.add_argument("--detail-minutes", type=float, help="minutos máximos leyendo fichas por portal (en tu computador puede ser más)")
     ap.add_argument("--delay", type=float, default=2.0, help="segundos mínimos entre requests (o el Crawl-delay del sitio si es mayor)")
+    ap.add_argument("--rehacer", action="store_true", help="solo rehace los datos publicados desde el estado guardado (sin leer portales)")
     args = ap.parse_args(argv)
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     DATA_DIR.mkdir(parents=True, exist_ok=True)
+    if args.rehacer:
+        write_all(list(load_previous().values()), _read_json(META, {}))
+        return
     today = date.today().isoformat()
     client = PoliteClient(min_delay=args.delay, max_delay=args.delay * 1.8)
 

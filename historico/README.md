@@ -61,7 +61,8 @@ Booleanos: `1` = sí, `0` = el aviso dice que no, vacío = no lo informa.
 | `price_clp` | precio en pesos (los avisos en UF, con la UF de ese día) |
 | `common_expenses_clp` | gastos comunes informados |
 
-**autos/** usa la misma lógica. `avisos` trae marca, modelo, versión, año, estado,
+**autos/** usa la misma lógica (desde el 14-dic-2026 `avisos` guarda también
+`body_original`, `body_status` y `body_source` de la clasificación de carrocería). `avisos` trae marca, modelo, versión, año, estado,
 carrocería, combustible, transmisión, tracción, motor, vendedor, región, historia
 (único dueño, mantenciones, choques) y condiciones de venta. `observaciones` trae
 `km`, `price_clp`, `price_max_clp` (catálogos 0 km) y `ref_price`, la mediana de autos
