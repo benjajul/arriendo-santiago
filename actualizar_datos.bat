@@ -62,6 +62,8 @@ set /a INTENTO=0
 :subir
 set /a INTENTO+=1
 git fetch -q origin main
+REM El historico se junta sobre la version de GitHub (no se pierde lo que registro GitHub esta semana)
+git checkout origin/main -- historico 2>nul
 git show origin/main:data/estado.json > "%TMPD%\remoto_estado.json" 2>nul
 if errorlevel 1 git show origin/main:docs/data/listings.json > "%TMPD%\remoto_estado.json"
 git show origin/main:docs/data/meta.json > "%TMPD%\remoto_meta.json"
@@ -73,7 +75,7 @@ git show origin/main:data/autos_estado.json > "%TMPD%\autos_estado.json" 2>nul
 git show origin/main:docs/autos/data/meta.json > "%TMPD%\autos_meta.json" 2>nul
 if exist "data\autos_ultima_corrida.json" "%VPY%" -m scraper.autos.run combine "%TMPD%\autos_estado.json" "%TMPD%\autos_meta.json"
 git reset -q origin/main
-git add docs/data docs/autos/data data
+git add docs/data docs/autos/data data historico
 git diff --cached --quiet
 if not errorlevel 1 (
   echo Sin cambios en los avisos.

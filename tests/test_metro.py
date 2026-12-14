@@ -84,3 +84,33 @@ Sitemap: https://x.cl/sitemap.xml
     assert not r.can_fetch("https://x.cl/_details/abc")
     assert r.crawl_delay == 20 and r.sitemaps == ["https://x.cl/sitemap.xml"]
     assert not Robots(txt, "ClaudeBot").can_fetch("https://x.cl/MLC-1-_JM")
+
+
+def test_historico(tmp_path, monkeypatch):
+    from scraper import historico as H
+    monkeypatch.setattr(H, "HIST", tmp_path)
+    a = {"key": "yapo:1", "source": "yapo", "comuna": "Ñuñoa", "bedrooms": 2, "price_clp": 500000, "terrace": True,
+         "first_seen": "2026-12-07", "last_seen": "2026-12-07"}
+    b = {"key": "yapo:2", "source": "yapo", "comuna": "Maipú", "bedrooms": 1, "price_clp": 300000, "terrace": None,
+         "first_seen": "2026-12-07", "last_seen": "2026-12-07"}
+    meta = {"uf": 41000, "sources": {"yapo": {"ok": True, "listings": 2, "date": "2026-12-07"}}}
+    H.registrar("arriendos", [a, b], meta)
+    # semana 2: a bajó de precio (y la terraza no se informó), b ya no está, c es nuevo
+    a2 = {**a, "price_clp": 480000, "terrace": None, "last_seen": "2026-12-14", "price_history": [["2026-12-07", 500000], ["2026-12-14", 480000]]}
+    c = {"key": "yapo:3", "source": "yapo", "comuna": "Santiago", "price_clp": 350000, "first_seen": "2026-12-14", "last_seen": "2026-12-14"}
+    meta2 = {"uf": 41100, "sources": {"yapo": {"ok": True, "listings": 2, "date": "2026-12-14"}}}
+    H.registrar("arriendos", [a2, c], meta2)
+    H.registrar("arriendos", [a2, c], meta2)          # repetir no duplica
+    r = H.resumen()["arriendos"]
+    assert r == {"avisos": 3, "fechas": {"2026-12-07": 2, "2026-12-14": 2}}
+    av = {x["key"]: x for x in H.read_csv(tmp_path / "arriendos" / "avisos.csv.gz")}
+    assert av["yapo:1"]["terrace"] == "1" and av["yapo:1"]["first_seen"] == "2026-12-07" and av["yapo:1"]["last_seen"] == "2026-12-14"
+    assert av["yapo:2"]["last_seen"] == "2026-12-07"   # dado de baja: se conserva
+    obs = {x["key"]: x for x in H.read_csv(tmp_path / "arriendos" / "observaciones" / "2026" / "2026-12-14.csv.gz")}
+    assert obs["yapo:1"]["price_clp"] == "480000"
+    runs = H.read_csv(tmp_path / "arriendos" / "corridas.csv")
+    assert [(x["fecha"], x["uf"]) for x in runs] == [("2026-12-07", "41000"), ("2026-12-14", "41100")]
+    db = H.build_sqlite(tmp_path / "h.sqlite")
+    import sqlite3
+    cambios = sqlite3.connect(db).execute("select key, precio_min, precio_max from arriendos_cambios_precio").fetchall()
+    assert cambios == [("yapo:1", 480000, 500000)]

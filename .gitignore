@@ -7,3 +7,7 @@ ultima_actualizacion.log
 data/ultima_corrida.json
 data/autos_ultima_corrida.json
 aplicar_actualizacion.bat
+historico/historico.sqlite
+aplicar_historico.bat
+apagar_al_terminar.bat
+apagado.log

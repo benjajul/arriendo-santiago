@@ -133,6 +133,8 @@ def write_all(state: list[dict], meta: dict) -> None:
     meta["total"], meta["active"] = len(state), len(page)
     META.write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
     log.info("Escrito %s (%s autos, %.1f MB)", CARS, len(page), CARS.stat().st_size / 1e6)
+    from ..historico import registrar_seguro
+    registrar_seguro("autos", state, meta)
 
 
 def load_previous() -> dict[str, dict]:

@@ -183,6 +183,8 @@ def write_all(state: list[dict], meta: dict) -> None:
     meta["active"] = len(page)
     META.write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
     log.info("Escrito %s (%s avisos activos, %.1f MB)", LISTINGS, len(page), LISTINGS.stat().st_size / 1e6)
+    from .historico import registrar_seguro
+    registrar_seguro("arriendos", state, meta)
 
 
 def current_uf(previous_meta: dict) -> float:

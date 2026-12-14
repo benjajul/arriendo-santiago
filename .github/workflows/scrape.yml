@@ -96,6 +96,7 @@ jobs:
           # Junta lo leído aquí con lo que haya subido tu computador mientras tanto (sin conflictos)
           for intento in 1 2 3; do
             git fetch -q origin main
+            git checkout origin/main -- historico 2>/dev/null || true   # el histórico se junta sobre el de GitHub
             git show origin/main:data/estado.json > /tmp/remoto_estado.json 2>/dev/null \
               || git show origin/main:docs/data/listings.json > /tmp/remoto_estado.json
             git show origin/main:docs/data/meta.json > /tmp/remoto_meta.json
@@ -107,7 +108,7 @@ jobs:
               python -m scraper.autos.run combine /tmp/autos_estado.json /tmp/autos_meta.json
             fi
             git reset -q origin/main
-            git add docs/data docs/autos/data data
+            git add docs/data docs/autos/data data historico
             if git diff --cached --quiet; then echo "Sin cambios"; exit 0; fi
             git commit -q -m "datos: actualización $(date -u +%F)"
             if git push -q origin HEAD:main; then exit 0; fi

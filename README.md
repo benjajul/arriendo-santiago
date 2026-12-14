@@ -3,7 +3,7 @@
 Página: **https://benjajul.github.io/arriendo-santiago/** (arriendos) y
 **https://benjajul.github.io/arriendo-santiago/autos/** (autos). Ambas comparten
 diseño y se cambia entre ellas con el selector *Arriendos | Autos* de la cabecera.
-Los autos se explican en la [sección 5](#5-autos).
+Los autos se explican en la [sección 5](#5-autos) y el histórico de avisos en la [sección 6](#6-histórico-de-avisos).
 
 Buscador de arriendos del Gran Santiago que junta avisos de varios portales, extrae
 los datos que importan (dormitorios, m², piso, terraza, lavadora, calefacción,
@@ -361,3 +361,20 @@ Las pruebas usan la estructura real de Yapo, Chileautos, Autocorp y Derco revisa
 el navegador el 13 dic. 2026 (tarjetas, JSON-LD y robots.txt). Mercado Libre no se
 revisó en vivo porque su robots.txt bloquea a los asistentes de IA (`Claude-User`);
 el scraper sigue las reglas del grupo `*`.
+
+---
+
+## 6. Histórico de avisos
+
+La carpeta **`historico/`** guarda lo que se vio en cada corrida para analizar precios
+y mercado en el tiempo (detalle y ejemplos en [`historico/README.md`](historico/README.md)):
+
+- `avisos.csv.gz`: una fila por aviso visto alguna vez, con sus características.
+- `observaciones/AAAA/AAAA-MM-DD.csv.gz`: el precio de cada aviso visto ese día.
+- `corridas.csv`: qué se leyó de cada portal en cada corrida.
+
+El primer registro es el de arriendos del 7 dic. 2026 (32.257 avisos). Cada vez que el
+scraper publica (GitHub o `actualizar_datos.bat`) registra el día, juntándolo con lo
+que ya está en GitHub, y lo sube. `python -m scraper.historico sqlite` arma una base
+SQLite con vistas listas (precio semanal por comuna y dormitorios, cambios de precio,
+autos por marca y modelo). Código: `scraper/historico.py`, solo biblioteca estándar.
