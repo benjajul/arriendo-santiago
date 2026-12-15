@@ -1,5 +1,22 @@
 {
   "por_portal": {
+    "chileautos": {
+      "verificado": 548,
+      "probable": 249,
+      "sin_datos": 156,
+      "conflicto": 38,
+      "pendiente": 12
+    },
+    "derco": {
+      "probable": 31,
+      "sin_datos": 27,
+      "pendiente": 6
+    },
+    "autocorp": {
+      "probable": 4,
+      "verificado": 2,
+      "sin_datos": 1
+    },
     "yapo": {
       "pendiente": 3422,
       "sin_datos": 5167,
@@ -9,30 +26,14 @@
       "sin_datos": 1183,
       "probable": 2328,
       "pendiente": 332
-    },
-    "chileautos": {
-      "verificado": 563,
-      "probable": 248,
-      "sin_datos": 158,
-      "conflicto": 20,
-      "pendiente": 11
-    },
-    "derco": {
-      "probable": 31,
-      "sin_datos": 27,
-      "pendiente": 6
-    },
-    "autocorp": {
-      "probable": 5,
-      "sin_datos": 2
     }
   },
   "total": {
-    "pendiente": 3771,
-    "sin_datos": 6537,
+    "verificado": 550,
     "probable": 13789,
-    "verificado": 563,
-    "conflicto": 20
+    "sin_datos": 6534,
+    "conflicto": 38,
+    "pendiente": 3772
   },
   "modelos_pendientes_frecuentes": [
     [
@@ -121,7 +122,7 @@
     ],
     [
       "Kia Frontier",
-      64
+      65
     ],
     [
       "Hyundai Porter",
@@ -188,11 +189,11 @@
       20
     ],
     [
-      "Opel Astra",
+      "DFSK Suv",
       19
     ],
     [
-      "Peugeot 207",
+      "Opel Astra",
       19
     ]
   ]
