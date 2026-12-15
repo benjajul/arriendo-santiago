@@ -253,6 +253,27 @@ Está hecha con HTML, CSS y JavaScript sin frameworks ni compilación: `docs/ind
 - Se puede navegar con el teclado y el foco es visible.
 - Con terraza: se incluyen los `null` solo si está activa la opción de incluir avisos que no informan el dato, y los `false` nunca.
 
+## 3c. Mejoras estéticas y funcionales (informe de propuesta, dic. 2026)
+
+Se aplicó el "Informe de Propuesta de Mejora Estética y Funcional". Lo personal (guardados, búsquedas, última visita) queda **solo en el navegador de cada persona** (`localStorage`): no hay cuentas ni servidor, y nada sale del equipo.
+
+| Punto del informe | Cómo quedó |
+|---|---|
+| Error al cargar datos | `docs/comun.js` reintenta 4 veces (0, 1, 3 y 6 s) y muestra "Reintentando la carga (n de 4)…". Si igual falla, usa la última copia guardada en el navegador (Cache Storage) con un aviso, o muestra un mensaje claro que reintenta solo cada 30 s. |
+| Monitoreo | `.github/workflows/monitor.yml` revisa la página publicada después de cada despliegue y todos los días: que ambos JSON carguen, tengan un mínimo de avisos y no lleven más de 10 días sin actualizarse. Si falla, GitHub te avisa por correo. |
+| Identidad y paleta | Azul noche `#172A46` + blanco + el acento existente; Inter se mantiene. Tarjetas con elevación suave al pasar el mouse (se desactiva con "reducir movimiento"). |
+| Favoritos persistentes | Corazón en cada tarjeta; chip y pestaña "Guardados"; aviso si alguno ya no está publicado; "Parecidos a tus guardados" (arriendos: misma comuna y dormitorios, ±15 %; autos: mismo modelo, ±1 año, ±15 %). |
+| Historial y búsquedas guardadas | Botón "Búsquedas": guarda la búsqueda actual con nombre (hasta 20) y lista las 8 recientes. Cada una es un link de la propia página. |
+| Alertas de nuevos avisos | Al volver: "N avisos nuevos desde tu última visita · Ver solo esos". Si abres una búsqueda guardada, cuenta desde la última vez que abriste esa búsqueda. Chip "Nuevos para ti". (No hay correo: sería necesario un servidor.) |
+| Orden inteligente | Arriendos: "Más bajo para su comuna" (precio contra la mediana de la misma comuna y dormitorios, con ≥20 avisos; se omiten diferencias de más de 60 %, que casi siempre son errores del aviso). Autos ya tenía "bajo la mediana de referencia". |
+| Filtros rápidos | Fila de chips sobre los resultados (presupuesto, dormitorios, metro a 10 min, terraza, mascotas…; en autos: automática, km, año, carrocería, único dueño). |
+| Configuración guardada | La URL y las búsquedas guardadas conservan filtros, orden y vista. |
+| Mapa | Agrupación de puntos (Leaflet.markercluster) con el color de la mayoría del grupo; se desagrupa al acercarse (zoom 16) y se puede apagar en "Capas y leyenda". El cruce lista ↔ mapa resalta también el grupo que contiene el aviso. |
+| Móvil | Barra inferior fija (Lista, Mapa, Filtros, Guardados, Búsquedas; en autos: Antes de comprar) con contadores. |
+| Métricas | Opcionales y apagadas: si quieres medir uso sin cookies, crea una cuenta gratuita en GoatCounter y pon tu código en `const GOATCOUNTER = ""` dentro de `docs/comun.js`. Cuenta vistas, clics a avisos originales, guardados y búsquedas. |
+
+No se implementó (requiere servidor o datos que no hay): tiempo de viaje real puerta a puerta, mapa de calor de precios con datos suficientes (la mayoría de los avisos no trae coordenadas) y alertas por correo.
+
 ## 4. Hoja de ruta
 
 - [x] **v0** Esqueleto: esquema, extracción por texto (47 pruebas), parser genérico, PI + Yapo en borrador, workflow semanal y página con filtros y mapa.
@@ -261,7 +282,8 @@ Está hecha con HTML, CSS y JavaScript sin frameworks ni compilación: `docs/ind
 - [x] **v1** Scrapers ajustados al HTML real de Portal Inmobiliario, Yapo y Chilepropiedades, con pruebas.
 - [ ] **v2** Geocodificar avisos sin coordenadas, reutilizando `geocodificador-chile` (limpieza de direcciones, Nominatim/Photon con caché SQLite y validación por comuna). La caché se guarda en el repo para no repetir consultas.
 - [x] **v0.2** Distancia a estaciones de Metro (OSM), filtros por distancia, línea y estación, y selección de varias comunas.
-- [ ] **v3** Alertas: comparar con la semana anterior y avisar de nuevos avisos que calcen con una búsqueda guardada (issue de GitHub o correo).
+- [x] **v1.2** Mejoras del informe: guardados, búsquedas, novedades desde la última visita, chips rápidos, grupos en el mapa, barra inferior móvil, carga robusta y monitoreo.
+- [ ] **v3** Alertas por correo de búsquedas guardadas (requiere un servidor o issues de GitHub).
 
 ---
 

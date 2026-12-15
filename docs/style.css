@@ -1,6 +1,6 @@
 /* Arriendo Santiago — "buscador urbano minimalista". Una hoja de estilos, sin frameworks. */
 :root {
-  --ink: #252B31;          /* grafito: títulos y texto */
+  --ink: #172A46;          /* azul noche: títulos, texto y controles activos */
   --accent: #E45B3B;       /* naranja quemado: foco, bordes y selección */
   --accent-ink: #C9482A;   /* mismo tono, más oscuro: botones y textos (contraste AA con blanco) */
   --accent-soft: #FCEEEA;
@@ -47,7 +47,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; 
 .sections { display: flex; gap: 2px; padding: 3px; background: var(--bg); border-radius: 9px; flex: none; }
 .sections a { display: grid; place-items: center; min-height: 34px; padding: 0 14px; border-radius: 7px; text-decoration: none; color: var(--muted); font-weight: 600; font-size: 13.5px; }
 .sections a:hover { color: var(--ink); }
-.sections a[aria-current="page"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgba(37, 43, 49, .14); }
+.sections a[aria-current="page"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgba(23, 42, 70, .16); }
 .search { flex: 1; max-width: 640px; display: flex; align-items: center; position: relative; }
 .search svg { position: absolute; left: 12px; width: 18px; height: 18px; color: var(--muted); pointer-events: none; }
 .search input {
@@ -189,7 +189,10 @@ body[data-view="split"] .grid { grid-template-columns: 1fr; gap: 12px; }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
 
 /* ------------------------------------------------ tarjeta */
-.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; display: flex; flex-direction: column; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; display: flex; flex-direction: column;
+  position: relative; transition: box-shadow .18s ease, border-color .18s ease, transform .18s ease; }
+@media (hover: hover) { .card:hover { border-color: var(--line-strong); box-shadow: 0 6px 18px rgba(23, 42, 70, .10); transform: translateY(-1px); } }
+@media (prefers-reduced-motion: reduce) { .card, .quick, .fav { transition: none; } .card:hover { transform: none; } }
 .card.hl { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
 .photo { aspect-ratio: 16 / 10; background: #E9ECEF; position: relative; display: block; overflow: hidden; }
 .photo img { width: 100%; height: 100%; object-fit: cover; display: block; position: relative; }
@@ -351,3 +354,60 @@ body[data-view="split"] .map { height: calc(100vh - var(--topbar) - 24px); heigh
 .drop { font-size: 12.5px; color: var(--ok); font-weight: 600; }
 .loc-q { font-size: 11.5px; color: var(--muted); white-space: nowrap; }
 .loc-q::before { content: "· "; }
+
+/* ------------------------------------------------ filtros rápidos */
+.quick-row { display: flex; gap: 8px; overflow-x: auto; padding: 12px 0 2px; scrollbar-width: thin; }
+.quick { flex: none; height: 32px; padding: 0 13px; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--surface);
+  color: var(--ink); font-size: 13px; cursor: pointer; transition: background .15s, border-color .15s; white-space: nowrap; }
+.quick:hover { border-color: var(--ink); }
+.quick[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; font-weight: 600; }
+.notice.news { border-left-color: var(--ink); }
+
+/* ------------------------------------------------ guardar aviso */
+.fav { position: absolute; top: 8px; right: 8px; z-index: 2; width: 36px; height: 36px; display: grid; place-items: center;
+  border: 0; border-radius: 50%; background: rgba(255, 255, 255, .94); color: var(--ink); cursor: pointer;
+  box-shadow: 0 1px 3px rgba(23, 42, 70, .25); transition: transform .15s; }
+.fav svg { width: 19px; height: 19px; }
+.fav:hover { transform: scale(1.08); }
+.fav[aria-pressed="true"] { color: var(--accent-ink); }
+.fav[aria-pressed="true"] svg { fill: currentColor; }
+.zone { font-size: 12.5px; color: var(--ok); font-weight: 600; }
+.similar-title { grid-column: 1 / -1; font-size: 17px; margin: 18px 0 2px; }
+.similar-title small { display: block; font-size: 12.5px; font-weight: 400; color: var(--muted); margin-top: 2px; }
+
+/* ------------------------------------------------ búsquedas guardadas */
+.searches { width: min(560px, calc(100vw - 24px)); }
+.searches-body { padding: 14px 20px 22px; display: flex; flex-direction: column; gap: 10px; }
+.searches-body h3 { font-size: 14px; margin-top: 8px; }
+.save-search label { font-weight: 600; font-size: 13.5px; }
+.save-search .row { display: flex; gap: 8px; margin-top: 6px; }
+.save-search input { flex: 1; min-width: 0; height: 40px; padding: 0 10px; border: 1px solid var(--line-strong); border-radius: 8px; }
+.save-search input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.search-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.search-list li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.search-list a { font-weight: 600; color: var(--ink); }
+.search-list small { color: var(--muted); }
+.search-list .link { margin-left: auto; }
+
+/* ------------------------------------------------ mapa: grupos de puntos */
+.cluster span { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 50%; color: #fff; font-weight: 700;
+  font-size: 12px; border: 2px solid #fff; box-shadow: 0 1px 4px rgba(23, 42, 70, .35); text-shadow: 0 0 2px rgba(0, 0, 0, .45); }
+.cluster.hl span { box-shadow: 0 0 0 3px var(--accent); }
+
+/* ------------------------------------------------ navegación inferior (celular) */
+.bottom-nav { display: none; }
+@media (max-width: 767px) {
+  .bottom-nav { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; position: fixed; left: 0; right: 0; bottom: 0; z-index: 950;
+    background: var(--surface); border-top: 1px solid var(--line); padding: 4px 4px calc(4px + env(safe-area-inset-bottom)); }
+  .bottom-nav button { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 48px; padding: 4px 2px;
+    border: 0; background: none; color: var(--muted); font-size: 11px; cursor: pointer; }
+  .bottom-nav svg { width: 22px; height: 22px; }
+  .bottom-nav button[aria-current="true"] { color: var(--ink); font-weight: 600; }
+  .bottom-nav .nb { position: absolute; top: 2px; left: calc(50% + 6px); min-width: 17px; height: 17px; padding: 0 4px; border-radius: 9px;
+    background: var(--accent-ink); color: #fff; font-size: 10.5px; font-style: normal; line-height: 17px; }
+  body { padding-bottom: calc(60px + env(safe-area-inset-bottom)); }
+  .compare-bar { bottom: calc(64px + env(safe-area-inset-bottom)); }
+  /* la navegación de abajo reemplaza estos botones */
+  .results-tools .filters-btn, .results-tools .view-toggle, #open-searches { display: none; }
+  body[data-view="map"] .map-pane { height: calc(100dvh - var(--topbar) - 64px - env(safe-area-inset-bottom)); }
+}

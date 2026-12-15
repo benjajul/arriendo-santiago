@@ -35,12 +35,22 @@ const MAPF = {
   colorBy: "price",   // simbología de los avisos en el mapa
   hidden: new Set(),  // clases de la leyenda ocultas en el mapa
   stations: true,     // mostrar estaciones de metro
+  cluster: true,      // agrupar puntos cercanos (con color según el precio de la mayoría)
 };
 const sel = { comunas: new Set(), lines: new Set(), stations: new Set() };
 let VIEW = "list";                // list | split | map
 const COMPARE = new Map();        // url -> aviso (hasta 3)
 const MARKERS = new Map();        // url -> marcador del mapa (para resaltar desde la lista)
 const WIDE = () => window.matchMedia("(min-width: 1200px)").matches;
+// Personal (solo en este navegador): guardados, búsquedas y "nuevos desde tu última visita"
+const FAV = Comun.Guardados("arriendos");
+const BUSQ = Comun.Busquedas("arriendos");
+const PREV_VISIT = Comun.ultimaVisita("arriendos");
+const FLAGS = { favs: false, nuevos: false, zona: false };   // filtros que no están en el panel (chips y navegación)
+const SEARCH_SEEN = new Map();
+let RESPALDO = "";   // aviso si se muestra la copia guardada   // hash de búsqueda guardada -> fecha de su visita anterior (una vez por sesión)
+let SINCE = null, syncQuick = () => {}, navSync = () => {}, searchesDlg = null;
+const ZONE_MIN = 20;             // avisos de la misma comuna y dormitorios para calcular su mediana
 
 // ------------------------------------------------------------------ utilidades
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -50,6 +60,7 @@ const srcName = (s) => SOURCE_NAMES[s] || s;
 const digits = (v) => { const d = String(v || "").replace(/\D/g, ""); return d === "" ? null : Number(d); };
 const debounce = (fn, ms) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
 const ICON_EXT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>';
+const ICON_HEART = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>';
 const ICON_HOME = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 4l9 7v9h-6v-6H9v6H3z"/></svg>';
 
 function haversine(lat1, lon1, lat2, lon2) {
@@ -64,33 +75,65 @@ const walkTxt = (m) => `${Math.max(1, Math.round(m / WALK_M_PER_MIN))} min a pie
 async function init() {
   $("#list").innerHTML = Array.from({ length: 6 }, () => '<div class="skeleton" aria-hidden="true"></div>').join("");
   try {
-    const [data, meta, metro] = await Promise.all([
-      fetch("data/listings.json", { cache: "no-cache" }).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }),
-      fetch("data/meta.json", { cache: "no-cache" }).then((r) => r.json()).catch(() => null),
-      fetch("data/metro.json").then((r) => r.json()).catch(() => METRO),
+    const [res, meta, metro] = await Promise.all([
+      Comun.cargar("data/listings.json", { onIntento: (n, t) => { $("#count").textContent = `Reintentando la carga (${n} de ${t})…`; } }),
+      Comun.cargar("data/meta.json", { intentos: 2 }).then((r) => r.data).catch(() => null),
+      Comun.cargar("data/metro.json", { intentos: 2 }).then((r) => r.data).catch(() => METRO),
     ]);
     METRO = metro;
-    ALL = data.filter((d) => d.active !== false && d.price_clp);
+    ALL = res.data.filter((d) => d.active !== false && d.price_clp);
     FIRST_DAY = ALL.reduce((m, d) => (d.first_seen && d.first_seen < m ? d.first_seen : m), "9999");
     showMeta(meta);
+    if (res.desdeRespaldo) {
+      $("#news").hidden = false;
+      RESPALDO = `No pudimos conectar con el servidor: mostramos la copia guardada en este navegador${res.fechaRespaldo ? ` el ${Comun.fecha(res.fechaRespaldo.slice(0, 10))}` : ""}. Puede no estar al día.`;
+      $("#news").textContent = RESPALDO;
+    }
   } catch (e) {
-    $("#count").textContent = "No se pudieron cargar los avisos";
-    $("#list").setAttribute("aria-busy", "false");
-    $("#list").innerHTML = `<div class="empty-state"><h2>No pudimos cargar los avisos</h2>
-      <p>Puede ser un problema de conexión. Vuelve a intentarlo en unos segundos.</p>
-      <button type="button" class="btn ghost" onclick="location.reload()">Reintentar</button></div>`;
+    loadFailed();
     return;
   }
+  precomputeZones();
   precomputeMetro();
   buildComunas();
   buildMetro();
   buildSources();
   bindControls();
+  bindPersonal();
   restoreFromHash();
   if (!new URLSearchParams(location.hash.slice(1)).get("vista") && WIDE()) VIEW = "split";
   applyView();
   apply();
 }
+
+// Sin datos ni copia guardada: mensaje claro, botón y un reintento automático en 30 s
+function loadFailed() {
+  $("#count").textContent = "No se pudieron cargar los avisos";
+  $("#list").setAttribute("aria-busy", "false");
+  $("#list").innerHTML = `<div class="empty-state"><h2>No pudimos cargar los avisos</h2>
+    <p>Puede ser tu conexión o una actualización en curso de la página. Volveremos a intentarlo solos en <b id="retry-s">30</b> segundos.</p>
+    <button type="button" class="btn primary" onclick="location.reload()">Reintentar ahora</button></div>`;
+  let n = 30;
+  const t = setInterval(() => { n--; const el = $("#retry-s"); if (el) el.textContent = n; if (n <= 0) { clearInterval(t); location.reload(); } }, 1000);
+}
+
+// Mediana de arriendo por comuna y dormitorios: base del orden "más bajo para su comuna"
+function precomputeZones() {
+  const g = {};
+  for (const d of ALL) if (d.comuna && d.bedrooms != null && !d.project_units) (g[`${d.comuna}|${d.bedrooms}`] ||= []).push(d.price_clp);
+  const med = {};
+  for (const [k, v] of Object.entries(g)) {
+    if (v.length < ZONE_MIN) continue;
+    v.sort((a, b) => a - b);
+    med[k] = [v[Math.floor(v.length / 2)], v.length];
+  }
+  for (const d of ALL) {
+    const m = med[`${d.comuna}|${d.bedrooms}`];
+    if (m && !d.project_units) { d._zmed = m[0]; d._zn = m[1]; d._zr = d.price_clp / m[0] - 1;
+      if (d._zr < -0.6) d._zr = null; }   // más de 60 % bajo: casi siempre error del aviso (estacionamiento, bodega, precio diario)
+  }
+}
+const zoneLabel = (d) => `${d.bedrooms === 0 ? "estudios" : `${d.bedrooms}D`} en ${d.comuna}`;
 
 function showMeta(meta) {
   if (!meta) return;
@@ -310,8 +353,12 @@ function apply() {
   let unkHit = false;  // el aviso pasó un filtro porque no informa el dato
   const ok = (v, cond) => (v == null ? ((unkHit = true), f.unk) : cond(v));
 
+  SINCE = sinceDate();
   FILTERED = ALL.filter((d) => {
     d._m = null; d._ref = null; unkHit = false;
+    if (FLAGS.favs && !FAV.has(d.url)) return false;
+    if (FLAGS.nuevos && !(SINCE && d.first_seen > SINCE)) return false;
+    if (FLAGS.zona && !(d._zr <= -0.05)) return false;
     if (sel.comunas.size && !sel.comunas.has(d.comuna)) return false;
     if (MAPF.ref) {  // cerca de mi punto: solo avisos con ubicación
       if (d.lat == null) return false;
@@ -356,6 +403,7 @@ function apply() {
     ppm2: (d) => (d.area_useful_m2 ? total(d, f) / d.area_useful_m2 : Infinity),
     "-area": (d) => -(d.area_useful_m2 || 0),
     metro: metroDist,
+    zona: (d) => d._zr ?? Infinity,
     ref: (d) => d._ref ?? Infinity,
     "-first_seen": (d) => -Date.parse(d.first_seen || 0),
   }[$("#sort").value] || ((d) => total(d, f));
@@ -379,6 +427,7 @@ function apply() {
     <button type="button" class="link" data-act="strict">Mostrar solo los que sí lo informan</button>`;
   saveHash();
   render();
+  afterApply();
 }
 
 // ------------------------------------------------------------------ chips de filtros activos
@@ -403,6 +452,9 @@ function renderActiveChips(f, radius, picked) {
   if (MAPF.inView) add("solo la zona del mapa", "inView");
   if (f.source) add(srcName(f.source), "source");
   if (f.onlyNew) add("nuevos esta semana", "onlyNew");
+  if (FLAGS.favs) add("solo guardados", "flag", "favs");
+  if (FLAGS.nuevos) add("nuevos desde tu última visita", "flag", "nuevos");
+  if (FLAGS.zona) add("bajo la mediana de su comuna", "flag", "zona");
   $("#active-chips").innerHTML = chips.join("") + (chips.length > 1 ? '<button type="button" class="link clear" data-clear="all">Limpiar todo</button>' : "");
   const n = chips.length;
   $("#filters-badge").hidden = !n; $("#filters-badge").textContent = n;
@@ -420,6 +472,7 @@ function syncGroupBadges() {
 }
 
 function clearOne(key, v) {
+  if (key === "flag") { FLAGS[v] = false; return; }
   const set = (id, val = "") => { $(id).value = val; };
   switch (key) {
     case "q": set("#f-q"); break;
@@ -445,6 +498,7 @@ function clearOne(key, v) {
 }
 
 function clearAll() {
+  FLAGS.favs = FLAGS.nuevos = FLAGS.zona = false;
   $$("#filters input, #filters select").forEach((el) => {
     if (el.closest("#f-comuna")) return;
     if (el.type === "checkbox") el.checked = DEFAULT_CHECKED.has(el.id);
@@ -541,14 +595,18 @@ function card(d) {
   const others = (d.also_in || []).map((o) => `<a href="${esc(o.url)}" target="_blank" rel="noopener">${esc(srcName(o.source))}</a>`).join(", ");
   const place = [d.address, d.comuna && !(d.address || "").includes(d.comuna) ? d.comuna : null].filter(Boolean);
   const inCmp = COMPARE.has(d.url);
+  const fav = FAV.has(d.url);
+  const zone = d._zr != null && d._zr <= -0.05
+    ? `<div class="zone" title="Mediana de ${fmt.format(d._zn)} avisos de ${esc(zoneLabel(d))}: ${money(d._zmed)}. Es lo que piden avisos parecidos, no una tasación.">${Math.round(-d._zr * 100)} % bajo la mediana de ${esc(zoneLabel(d))}</div>` : "";
   return `<article class="card" data-url="${esc(d.url)}">
+    <button type="button" class="fav" data-fav="${esc(d.url)}" aria-pressed="${fav}" aria-label="${fav ? "Quitar de guardados" : "Guardar"}: ${esc(d.title)}" title="${fav ? "Quitar de guardados" : "Guardar"}">${ICON_HEART}</button>
     <a class="photo" href="${esc(d.url)}" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true">
       <span class="noimg">${ICON_HOME}</span>${img}${fresh ? '<span class="tag new" title="Apareció por primera vez en la última actualización (no es la fecha de publicación del portal)">Nuevo en la base</span>' : d.project_units ? '<span class="tag">Edificio</span>' : ""}
     </a>
     <div class="card-body">
       <div class="price">${d.project_units ? '<span class="pre">Desde</span>' : ""}<strong>${money(shownPrice)}</strong>${f.gc && gcv ? '<span class="pre">total mensual</span>' : f.gc ? '<span class="pre">total parcial</span>' : ""}${uf}</div>
       <div class="costs">${costs}</div>
-      ${drop}
+      ${drop}${zone}
       <h2 class="title">${esc(d.title)}</h2>
       <div class="addr">${place.length ? esc(place.join(", ")) : esc(d.comuna || "")} ${loc}</div>
       ${metroHtml(d)}
@@ -582,6 +640,14 @@ function render() {
     $("#more").hidden = true;
     return;
   }
+  if (!n && FLAGS.favs) {
+    $("#list").innerHTML = `<div class="empty-state"><h2>${FAV.count() ? "Tus guardados no calzan con estos filtros" : "Aún no guardas avisos"}</h2>
+      <p>${FAV.count() ? "Quita algún filtro para verlos." : "Usa el corazón de cada aviso para guardarlo. Quedan en este navegador."}</p>
+      ${missingFavs() ? `<p>${missingFavs()} guardados ya no están publicados.</p>` : ""}
+      <button type="button" class="btn ghost" data-clear="flag" data-v="favs">Ver todos los avisos</button></div>`;
+    $("#more").hidden = true;
+    return;
+  }
   if (!n) {
     // sugerencias: quitar un filtro a la vez (nunca se quitan solos)
     const sugg = $$("#active-chips .chip").map((c) => {
@@ -595,7 +661,7 @@ function render() {
     $("#more").hidden = true;
     return;
   }
-  $("#list").innerHTML = FILTERED.slice(0, shown).map(card).join("");
+  $("#list").innerHTML = FILTERED.slice(0, shown).map(card).join("") + (FLAGS.favs && shown >= n ? similarHtml() : "");
   $("#more").hidden = shown >= n;
   if (!$("#more").hidden) $("#more").textContent = `Mostrar más (${fmt.format(n - shown)} restantes)`;
 }
@@ -644,6 +710,8 @@ function bindResizer() {
 function highlight(url, on) {
   const m = MARKERS.get(url);
   if (!m) return;
+  const parent = markerLayer?.getVisibleParent ? markerLayer.getVisibleParent(m) : m;
+  if (parent && parent !== m) { parent._icon?.classList.toggle("hl", on); return; }   // está dentro de un grupo
   m.setStyle(on ? { radius: 11, weight: 3, color: "#E45B3B" } : { radius: 7, weight: 1.5, color: "#fff" });
   if (on) m.bringToFront();
 }
@@ -743,6 +811,22 @@ function buildClasses(geo) {
   return cls.filter((c) => c.n);
 }
 
+// Puntos agrupados por cercanía. El grupo toma el color de la clase más frecuente de sus
+// avisos (con "Colorear por precio", es un mapa de calor de precios). Sin la librería, sin grupos.
+function makeMarkerLayer() {
+  if (!MAPF.cluster || !L.markerClusterGroup) return L.layerGroup();
+  return L.markerClusterGroup({
+    maxClusterRadius: 45, disableClusteringAtZoom: 16, chunkedLoading: true, showCoverageOnHover: false,
+    iconCreateFunction(cluster) {
+      const kids = cluster.getAllChildMarkers(), counts = {};
+      kids.forEach((k) => { const c = k.options.fillColor; counts[c] = (counts[c] || 0) + 1; });
+      const color = Object.entries(counts).sort((a, b) => b[1] - a[1])[0][0];
+      const n = kids.length, size = n < 10 ? 30 : n < 100 ? 36 : 44;
+      return L.divIcon({ html: `<span style="background:${color}">${n}</span>`, className: "cluster", iconSize: [size, size] });
+    },
+  });
+}
+
 function initMap() {
   map = L.map("map", { preferCanvas: true, scrollWheelZoom: true }).setView([-33.44, -70.62], 12);
   // Mapa base de OpenStreetMap (sin clave), en gris para que resalten los colores.
@@ -751,7 +835,7 @@ function initMap() {
     maxZoom: 19, className: "basemap",
   }).addTo(map);
   stationLayer = L.layerGroup().addTo(map);
-  markerLayer = L.layerGroup().addTo(map);
+  markerLayer = makeMarkerLayer().addTo(map);
   refLayer = L.layerGroup().addTo(map);
 
   const Panel = L.Control.extend({
@@ -776,6 +860,7 @@ function initMap() {
           <p class="hint" id="m-ref-hint">Tu trabajo, universidad o colegio: muestra solo lo que queda cerca.</p>
           <label class="check"><input type="checkbox" id="m-inview"> Filtrar también la lista por la zona visible</label>
           <label class="check"><input type="checkbox" id="m-stations" checked> Estaciones de metro</label>
+          <label class="check"><input type="checkbox" id="m-cluster" checked> Agrupar puntos cercanos</label>
           <button type="button" id="m-fit" class="link">Centrar en los resultados</button>
         </div>`;
       L.DomEvent.disableClickPropagation(div);
@@ -798,6 +883,12 @@ function initMap() {
     toggle(MAPF.hidden, b.dataset.cls); renderMap();
   });
   $("#m-stations").addEventListener("change", (e) => { MAPF.stations = e.target.checked; renderMap(); saveHash(); });
+  $("#m-cluster").checked = MAPF.cluster;
+  $("#m-cluster").addEventListener("change", (e) => {
+    MAPF.cluster = e.target.checked;
+    map.removeLayer(markerLayer); markerLayer = makeMarkerLayer().addTo(map);
+    renderMap(); saveHash();
+  });
   $("#m-inview").addEventListener("change", (e) => { MAPF.inView = e.target.checked; updateBounds(); apply(); });
   $("#m-ref").addEventListener("click", () => {
     if (MAPF.ref) { setRef(null); return; }
@@ -904,6 +995,7 @@ function renderMap() {
   // departamentos, coloreados según la leyenda
   markerLayer.clearLayers();
   MARKERS.clear();
+  const batch = [];
   const geo = FILTERED.filter((d) => d.lat != null);
   legendClasses = buildClasses(geo);
   let shownOnMap = 0;
@@ -913,8 +1005,8 @@ function renderMap() {
     shownOnMap++;
     const mk = L.circleMarker([d.lat, d.lon], { radius: 7, color: "#fff", weight: 1.5, fillColor: c.color, fillOpacity: 0.92 })
       .bindTooltip(`${money(total(d, f))}${d.bedrooms != null ? ` · ${d.bedrooms === 0 ? "estudio" : d.bedrooms + "D"}` : ""}`, { direction: "top", offset: [0, -6] })
-      .bindPopup(() => popupHtml(d), { maxWidth: 260, minWidth: 220 })
-      .addTo(markerLayer);
+      .bindPopup(() => popupHtml(d), { maxWidth: 260, minWidth: 220 });
+    batch.push(mk);
     MARKERS.set(d.url, mk);
     // en la vista dividida, al elegir un punto se marca su tarjeta en la lista
     mk.on("click", (e) => {
@@ -924,6 +1016,7 @@ function renderMap() {
       if (card && VIEW === "split") { card.classList.add("hl"); card.scrollIntoView({ block: "nearest", behavior: "smooth" }); }
     });
   }
+  if (markerLayer.addLayers) markerLayer.addLayers(batch); else batch.forEach((m) => m.addTo(markerLayer));
   $("#m-legend").innerHTML = legendClasses.map((c) =>
     `<button type="button" data-cls="${esc(c.id)}" class="${MAPF.hidden.has(c.id) ? "off" : ""}" aria-pressed="${!MAPF.hidden.has(c.id)}">
       <i style="background:${c.color}"></i><span>${esc(c.label)}</span><small>${fmt.format(c.n)}</small></button>`).join("")
@@ -935,6 +1028,98 @@ function renderMap() {
   $("#meta").dataset.base ||= $("#meta").textContent;
   $("#meta").textContent = `${fmt.format(shownOnMap)} en el mapa` +
     (missing ? `. ${fmt.format(missing)} avisos no traen ubicación y solo aparecen en la lista.` : ".");
+}
+
+// ------------------------------------------------------------------ personal: guardados, búsquedas, novedades
+const missingFavs = () => FAV.urls().filter((u) => !ALL.some((d) => d.url === u)).length;
+
+// "Nuevo" para esta persona: desde su visita anterior, o desde la última vez que abrió esta búsqueda guardada
+function sinceDate() {
+  const h = lastHash || location.hash;
+  const saved = BUSQ.guardadas().find((b) => b.hash === h);
+  if (saved) {
+    if (!SEARCH_SEEN.has(h)) SEARCH_SEEN.set(h, BUSQ.visitar(h));
+    return SEARCH_SEEN.get(h);
+  }
+  return PREV_VISIT;
+}
+
+// Parecidos a los guardados: misma comuna y dormitorios, precio ±15 %
+function similarHtml() {
+  const favs = ALL.filter((d) => FAV.has(d.url));
+  if (!favs.length) return "";
+  const out = ALL.filter((d) => !FAV.has(d.url) && favs.some((f) => f.comuna === d.comuna && f.bedrooms === d.bedrooms
+    && Math.abs(d.price_clp - f.price_clp) <= 0.15 * f.price_clp)).sort((a, b) => (a._zr ?? 0) - (b._zr ?? 0)).slice(0, 6);
+  return out.length ? `<h2 class="similar-title">Parecidos a tus guardados <small>misma comuna y dormitorios, precio parecido</small></h2>${out.map(card).join("")}` : "";
+}
+
+function bindPersonal() {
+  $("#list").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-fav]"); if (!b) return;
+    const d = ALL.find((x) => x.url === b.dataset.fav);
+    const on = FAV.toggle(b.dataset.fav, d);
+    b.setAttribute("aria-pressed", String(on));
+    b.title = on ? "Quitar de guardados" : "Guardar";
+    if (FLAGS.favs) apply(); else afterApply();
+  });
+  // filtros rápidos: atajos a controles que ya existen
+  const set = (id, v) => { $(id).value = v; };
+  syncQuick = Comun.chipsRapidos($("#quick"), [
+    { id: "favs", label: "Guardados", activo: () => FLAGS.favs, alternar: () => { FLAGS.favs = !FLAGS.favs; } },
+    { id: "nuevos", label: "Nuevos para ti", activo: () => FLAGS.nuevos, alternar: () => { FLAGS.nuevos = !FLAGS.nuevos; } },
+    { id: "zona", label: "Bajo la mediana de su comuna", activo: () => FLAGS.zona, alternar: () => { FLAGS.zona = !FLAGS.zona; if (FLAGS.zona) $("#sort").value = "zona"; } },
+    { id: "p500", label: "Hasta $500.000", activo: () => digits($("#f-pmax").value) === 500000, alternar: () => set("#f-pmax", digits($("#f-pmax").value) === 500000 ? "" : fmt.format(500000)) },
+    { id: "d2", label: "2+ dormitorios", activo: () => $("#f-bed").value === "2", alternar: () => set("#f-bed", $("#f-bed").value === "2" ? "" : "2") },
+    { id: "metro", label: "Metro a 10 min", activo: () => $("#f-metro-dist").value === "800", alternar: () => set("#f-metro-dist", $("#f-metro-dist").value === "800" ? "" : "800") },
+    ...["terrace", "pets_allowed", "parking"].map((b) => ({
+      id: b, label: FEATURES[b], activo: () => $(`[data-bool="${b}"]`).checked,
+      alternar: () => { const c = $(`[data-bool="${b}"]`); c.checked = !c.checked; },
+    })),
+  ], apply);
+  searchesDlg = Comun.dialogoBusquedas(BUSQ, () => ({ hash: lastHash, etiqueta: currentLabel(), total: FILTERED.length }), afterApply);
+  $("#open-searches").addEventListener("click", () => searchesDlg.abrir());
+  navSync = Comun.navInferior({
+    list: () => { FLAGS.favs = false; setView("list"); apply(); },
+    map: () => setView("map"),
+    filters: () => openFilters(true),
+    favs: () => { FLAGS.favs = !FLAGS.favs; if (VIEW === "map") setView("list"); apply(); window.scrollTo({ top: 0 }); },
+    searches: () => searchesDlg.abrir(),
+  });
+  $("#news").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-news]"); if (!b) return;
+    FLAGS.nuevos = b.dataset.news === "on"; apply();
+  });
+}
+
+// Etiqueta legible de la búsqueda actual (los chips activos)
+const currentLabel = () => $$("#active-chips .chip").map((c) => c.firstChild.textContent.trim()).join(" · ");
+const recordRecent = debounce(() => { if (lastHash && currentLabel()) BUSQ.reciente(lastHash, currentLabel(), FILTERED.length); }, 4000);
+
+function afterApply() {
+  syncQuick();
+  const nNew = SINCE ? FILTERED.filter((d) => d.first_seen > SINCE).length : 0;
+  const saved = BUSQ.guardadas().some((b) => b.hash === lastHash);
+  const news = $("#news");
+  if (FLAGS.nuevos) {
+    news.hidden = false;
+    news.innerHTML = SINCE ? `Mostrando solo lo nuevo desde ${saved ? "la última vez que abriste esta búsqueda" : "tu última visita"} (${Comun.fecha(SINCE)}). <button type="button" class="link" data-news="off">Ver todos</button>`
+      : `Es tu primera visita en este navegador: la próxima vez aquí verás lo nuevo. <button type="button" class="link" data-news="off">Ver todos</button>`;
+  } else if (nNew && nNew < FILTERED.length) {
+    news.hidden = false;
+    news.innerHTML = `<b>${fmt.format(nNew)} ${nNew === 1 ? "aviso nuevo" : "avisos nuevos"}</b> desde ${saved ? "la última vez que abriste esta búsqueda" : "tu última visita"} (${Comun.fecha(SINCE)}). <button type="button" class="link" data-news="on">Ver solo esos</button>`;
+  } else news.hidden = !RESPALDO;
+  if (RESPALDO && !news.innerHTML.startsWith("No pudimos")) news.innerHTML = RESPALDO + (news.hidden ? "" : "<br>" + news.innerHTML);
+  if (RESPALDO) news.hidden = false;
+  if (FLAGS.favs && missingFavs()) {
+    news.hidden = false;
+    news.innerHTML = `${missingFavs()} de tus guardados ya no están publicados en los portales.`;
+  }
+  navSync(FLAGS.favs ? "favs" : VIEW === "map" ? "map" : "list", {
+    filters: Number($("#filters-badge").textContent) || 0, favs: FAV.count(), searches: BUSQ.guardadas().length,
+  });
+  $("#searches-badge").hidden = !BUSQ.guardadas().length;
+  $("#searches-badge").textContent = BUSQ.guardadas().length;
+  recordRecent();
 }
 
 // ------------------------------------------------------------------ URL compartible
@@ -954,6 +1139,8 @@ function saveHash() {
   if (MAPF.colorBy !== "price") p.set("color", MAPF.colorBy);
   if (MAPF.ref) { p.set("punto", `${MAPF.ref.lat},${MAPF.ref.lon}`); p.set("radio", MAPF.refRadius); }
   if (!MAPF.stations) p.set("estaciones", 0);
+  for (const [k, v] of Object.entries(FLAGS)) if (v) p.set(k === "favs" ? "guardados" : k === "zona" ? "bajo-zona" : "nuevos", 1);
+  if (!MAPF.cluster) p.set("agrupar", 0);
   lastHash = p.toString() ? "#" + p.toString() : "";
   history.replaceState(null, "", lastHash || location.pathname + location.search);
 }
@@ -970,6 +1157,8 @@ function restoreFromHash() {
   if (p.get("radio")) MAPF.refRadius = Number(p.get("radio")) || 2000;
   if (p.get("punto")) { const [lat, lon] = p.get("punto").split(",").map(Number); if (lat && lon) MAPF.ref = { lat, lon }; }
   MAPF.stations = p.get("estaciones") !== "0";
+  MAPF.cluster = p.get("agrupar") !== "0";
+  FLAGS.favs = p.get("guardados") === "1"; FLAGS.nuevos = p.get("nuevos") === "1"; FLAGS.zona = p.get("bajo-zona") === "1";
   // abre los grupos plegados que traen filtros activos desde el link
   setTimeout(() => $$("details.fold, details.more-inline").forEach((d) => {
     const active = $$("input[type=checkbox]", d).some((i) => i.checked !== DEFAULT_CHECKED.has(i.id)) || $$("select", d).some((x) => x.value);

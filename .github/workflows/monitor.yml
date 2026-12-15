@@ -1,0 +1,58 @@
+name: Revisar página publicada
+
+# Revisa que la página publicada entregue datos válidos y al día.
+# Si algo falla, el workflow queda en rojo y GitHub te avisa por correo.
+on:
+  workflow_run:
+    workflows: ["Publicar página"]
+    types: [completed]
+  schedule:
+    - cron: "43 13 * * *"     # todos los días, ~10:43 en Chile
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  revisar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Esperar a que GitHub Pages sirva la versión nueva
+        if: github.event_name == 'workflow_run'
+        run: sleep 90
+      - name: Revisar datos de arriendos y autos
+        run: |
+          python3 - <<'PY'
+          import json, sys, time, urllib.request
+          from datetime import datetime, timezone
+          BASE = "https://benjajul.github.io/arriendo-santiago/"
+          CHECKS = [  # (archivo, mínimo de avisos, días máximos sin actualizar)
+              ("data/listings.json", "data/meta.json", 5000, 10),
+              ("autos/data/autos.json", "autos/data/meta.json", 3000, 10),
+          ]
+          def get(path, tries=3):
+              for i in range(tries):
+                  try:
+                      t = time.time()
+                      with urllib.request.urlopen(BASE + path + f"?t={int(t)}", timeout=60) as r:
+                          return json.load(r), time.time() - t
+                  except Exception as e:
+                      err = e; time.sleep(10 * (i + 1))
+              raise SystemExit(f"ERROR: no se pudo leer {path}: {err}")
+          ok = True
+          for data, meta, minimo, dias in CHECKS:
+              rows, secs = get(data)
+              m, _ = get(meta)
+              edad = (datetime.now(timezone.utc) - datetime.fromisoformat(m["updated_at"])).days
+              print(f"{data}: {len(rows)} avisos, {secs:.1f} s, actualizado hace {edad} días")
+              if not isinstance(rows, list) or len(rows) < minimo:
+                  print(f"::error::{data} tiene {len(rows)} avisos (mínimo esperado {minimo})"); ok = False
+              if edad > dias:
+                  print(f"::error::{data} lleva {edad} días sin actualizarse"); ok = False
+          for page in ("", "autos/"):
+              with urllib.request.urlopen(BASE + page, timeout=60) as r:
+                  html = r.read().decode()
+              if "comun.js" not in html or "app.js" not in html:
+                  print(f"::error::la página {page or 'principal'} no trae sus scripts"); ok = False
+          sys.exit(0 if ok else 1)
+          PY

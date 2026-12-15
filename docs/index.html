@@ -10,6 +10,7 @@
   <meta property="og:description" content="Busca arriendos de varios portales en un solo lugar y filtra por distancia al metro.">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" crossorigin>
   <link rel="stylesheet" href="style.css">
 </head>
 <body data-view="list">
@@ -18,7 +19,7 @@
 <!-- ============================== CABECERA ============================== -->
 <header class="topbar">
   <a class="brand" href="./" aria-label="Arriendo Santiago, inicio">
-    <svg class="logo" viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#252B31"/><path d="M8 23V14l8-6 8 6v9h-5v-6h-6v6z" fill="#fff"/><circle cx="24" cy="24" r="5" fill="#E45B3B" stroke="#252B31" stroke-width="2"/></svg>
+    <svg class="logo" viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#172A46"/><path d="M8 23V14l8-6 8 6v9h-5v-6h-6v6z" fill="#fff"/><circle cx="24" cy="24" r="5" fill="#E45B3B" stroke="#172A46" stroke-width="2"/></svg>
     <span class="brand-text"><b>Arriendo Santiago</b><small>Varios portales, una sola búsqueda</small></span>
   </a>
   <nav class="sections" aria-label="Secciones">
@@ -170,10 +171,15 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
           Filtros <span id="filters-badge" class="badge" hidden></span>
         </button>
+        <button type="button" id="open-searches" class="btn ghost" aria-haspopup="dialog">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/></svg>
+          Búsquedas <span id="searches-badge" class="badge" hidden></span>
+        </button>
         <label class="sort"><span class="sr-only">Ordenar por</span>
           <select id="sort">
             <option value="price">Menor precio</option>
             <option value="-price">Mayor precio</option>
+            <option value="zona">Más bajo para su comuna</option>
             <option value="ppm2">Menor precio por m²</option>
             <option value="-area">Más metros cuadrados</option>
             <option value="metro">Más cerca del metro</option>
@@ -188,6 +194,8 @@
         </div>
       </div>
     </div>
+    <div id="quick" class="quick-row" role="group" aria-label="Filtros rápidos"></div>
+    <p id="news" class="notice news" hidden></p>
     <div class="active-row">
       <div id="active-chips" class="active-chips"></div>
     </div>
@@ -227,9 +235,35 @@
   <div id="compare-body" class="compare-body"></div>
 </dialog>
 
+<!-- Búsquedas guardadas y recientes (se guardan solo en este navegador) -->
+<dialog id="searches-dialog" class="compare-dialog searches" aria-labelledby="searches-title">
+  <div class="dialog-head">
+    <h2 id="searches-title">Tus búsquedas</h2>
+    <button type="button" class="icon-btn" id="searches-close" aria-label="Cerrar búsquedas">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+    </button>
+  </div>
+  <div class="compare-body searches-body">
+    <form id="save-search" class="save-search">
+      <label for="search-name">Guardar la búsqueda actual</label>
+      <div class="row"><input id="search-name" type="text" maxlength="60" placeholder="Ej.: 2D cerca del metro en Ñuñoa">
+      <button type="submit" class="btn primary">Guardar</button></div>
+      <p class="hint">Cuando vuelvas, verás cuántos avisos nuevos calzan con cada búsqueda guardada. Se guardan solo en este navegador.</p>
+    </form>
+    <h3>Guardadas</h3>
+    <ul id="saved-list" class="search-list"></ul>
+    <h3>Recientes</h3>
+    <ul id="recent-list" class="search-list"></ul>
+  </div>
+</dialog>
+
+<nav class="bottom-nav" aria-label="Navegación"><button type="button" data-nav="list"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><span>Lista</span></button><button type="button" data-nav="map"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/></svg><span>Mapa</span></button><button type="button" data-nav="filters"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg><span>Filtros</span><i class="nb" data-badge="filters" hidden></i></button><button type="button" data-nav="favs"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg><span>Guardados</span><i class="nb" data-badge="favs" hidden></i></button><button type="button" data-nav="searches"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/></svg><span>Búsquedas</span><i class="nb" data-badge="searches" hidden></i></button></nav>
+
 <div class="scrim" hidden></div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin defer></script>
+<script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js" crossorigin defer></script>
+<script src="comun.js" defer></script>
 <script src="app.js" defer></script>
 </body>
 </html>

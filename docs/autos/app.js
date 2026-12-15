@@ -37,6 +37,14 @@ const DEFAULT_CHECKED = new Set(["f-dedup", "f-catalog"]);
 const MANUAL_INPUTS = new Set(["f-brand-q", "f-model-q", "f-pmin", "f-pmax", "f-ymin", "f-ymax"]);
 
 let ALL = [], FILTERED = [], shown = PAGE, CUR = null, FIRST_DAY = "";
+// Personal (solo en este navegador): guardados, búsquedas y "nuevos desde tu última visita"
+const FAV = Comun.Guardados("autos");
+const BUSQ = Comun.Busquedas("autos");
+const PREV_VISIT = Comun.ultimaVisita("autos");
+const FLAGS = { favs: false, nuevos: false };
+const SEARCH_SEEN = new Map();
+let RESPALDO = "";   // aviso si se muestra la copia guardada
+let SINCE = null, syncQuick = () => {}, navSync = () => {}, searchesDlg = null;
 const sel = { brands: new Set(), models: new Set(), fuel: new Set(), body: new Set() };
 const COMPARE = new Map();
 
@@ -52,6 +60,7 @@ const cap = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
 // Marca + modelo COMPLETO (el scraper ya lo normaliza con el catálogo: "Grand Vitara", "Santa Fe", "Tiggo 7")
 const modelKey = (d) => (d.brand && d.model ? `${d.brand}|${d.model}` : null);
 const ICON_EXT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>';
+const ICON_HEART = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>';
 const ICON_CAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16v-4l2.5-5h13L21 12v4z"/><circle cx="7.5" cy="16.5" r="2"/><circle cx="16.5" cy="16.5" r="2"/></svg>';
 
 // costo de compra: sin la tasación fiscal el impuesto es un mínimo (se calcula sobre el precio)
@@ -72,17 +81,23 @@ async function init() {
   bindGuide();
   let meta = null;
   try {
-    const r = await fetch("data/autos.json", { cache: "no-cache" });
-    if (r.status === 404) ALL = [];
-    else if (!r.ok) throw new Error(r.status);
-    else ALL = (await r.json()).filter((d) => d.active !== false && d.price_clp);
-    meta = await fetch("data/meta.json", { cache: "no-cache" }).then((x) => (x.ok ? x.json() : null)).catch(() => null);
+    const res = await Comun.cargar("data/autos.json", { onIntento: (n, t) => { $("#count").textContent = `Reintentando la carga (${n} de ${t})…`; } })
+      .catch((e) => { if (e.status === 404) return { data: [] }; throw e; });   // aún sin primera corrida
+    ALL = res.data.filter((d) => d.active !== false && d.price_clp);
+    meta = await Comun.cargar("data/meta.json", { intentos: 2 }).then((r) => r.data).catch(() => null);
+    if (res.desdeRespaldo) {
+      $("#news").hidden = false;
+      RESPALDO = `No pudimos conectar con el servidor: mostramos la copia guardada en este navegador${res.fechaRespaldo ? ` el ${Comun.fecha(res.fechaRespaldo.slice(0, 10))}` : ""}. Puede no estar al día.`;
+      $("#news").textContent = RESPALDO;
+    }
   } catch (e) {
     $("#count").textContent = "No se pudieron cargar los autos";
     $("#list").setAttribute("aria-busy", "false");
     $("#list").innerHTML = `<div class="empty-state"><h2>No pudimos cargar los autos</h2>
-      <p>Puede ser un problema de conexión. Vuelve a intentarlo en unos segundos.</p>
-      <button type="button" class="btn ghost" onclick="location.reload()">Reintentar</button></div>`;
+      <p>Puede ser tu conexión o una actualización en curso de la página. Volveremos a intentarlo solos en <b id="retry-s">30</b> segundos.</p>
+      <button type="button" class="btn primary" onclick="location.reload()">Reintentar ahora</button></div>`;
+    let n = 30;
+    const t = setInterval(() => { n--; const el = $("#retry-s"); if (el) el.textContent = n; if (n <= 0) { clearInterval(t); location.reload(); } }, 1000);
     return;
   }
   FIRST_DAY = ALL.reduce((m, d) => (d.first_seen && d.first_seen < m ? d.first_seen : m), "9999");
@@ -106,6 +121,7 @@ async function init() {
   buildSelect("#f-source", ALL.map((d) => d.source), null, srcName);
   showCoverage();
   bindControls();
+  bindPersonal();
   restoreFromHash();
   apply();
 }
@@ -284,7 +300,10 @@ function apply() {
   // un dato que el aviso no informa (null) pasa si "incluir no informados" está marcado
   const pass = (v, ok) => { if (v == null || v === "") { if (f.unk) { unkUsed++; return "u"; } return false; } return ok(v); };
   const out = [];
+  SINCE = sinceDate();
   for (const d of ALL) {
+    if (FLAGS.favs && !FAV.has(d.url)) continue;
+    if (FLAGS.nuevos && !(SINCE && d.first_seen > SINCE)) continue;
     const p = priceOf(d, f);
     if (f.pmin != null && p < f.pmin) continue;
     if (f.pmax != null && p > f.pmax) continue;
@@ -328,6 +347,7 @@ function apply() {
   renderActiveChips(f);
   render();
   saveHash();
+  afterApply();
 }
 
 function sortList(arr, f) {
@@ -371,6 +391,8 @@ function renderActiveChips(f) {
   if (f.source) add(srcName(f.source), "source");
   if (f.onlyNew) add("nuevos esta semana", "onlyNew");
   if (!f.catalog) add("sin modelos de catálogo", "catalog");
+  if (FLAGS.favs) add("solo guardados", "flag", "favs");
+  if (FLAGS.nuevos) add("nuevos desde tu última visita", "flag", "nuevos");
   $("#active-chips").innerHTML = chips.join("") + (chips.length > 1 ? '<button type="button" class="link clear" data-clear="all">Limpiar todo</button>' : "");
   $("#filters-badge").hidden = !chips.length;
   $("#filters-badge").textContent = chips.length;
@@ -397,6 +419,7 @@ function syncBrandChips() {
 }
 
 function clearOne(key, v) {
+  if (key === "flag") { FLAGS[v] = false; return; }
   const set = (id, val = "") => { $(id).value = val; };
   switch (key) {
     case "q": set("#f-q"); break;
@@ -424,6 +447,7 @@ function clearOne(key, v) {
 }
 
 function clearAll() {
+  FLAGS.favs = FLAGS.nuevos = false;
   $$("#filters input, #filters select").forEach((el) => {
     if (el.closest("#f-brand, #f-fuel, #f-body")) return;
     if (el.type === "checkbox") el.checked = DEFAULT_CHECKED.has(el.id);
@@ -525,7 +549,9 @@ function card(d) {
   const who = d.seller_type === "automotora" ? `Automotora${d.seller ? ` <b>${esc(d.seller)}</b>` : ""}` : d.seller_type === "particular" ? "Particular" : "";
   const others = (d.also_in || []).map((o) => `<a href="${esc(o.url)}" target="_blank" rel="noopener">${esc(srcName(o.source))}</a>`).join(", ");
   const engine = d.engine_l ? `${String(d.engine_l).replace(".", ",")} L` : null;
+  const fav = FAV.has(d.url);
   return `<article class="card${d.catalog ? " catalog" : ""}" data-url="${esc(d.url)}">
+    <button type="button" class="fav" data-fav="${esc(d.url)}" aria-pressed="${fav}" aria-label="${fav ? "Quitar de guardados" : "Guardar"}: ${esc(carName(d))}" title="${fav ? "Quitar de guardados" : "Guardar"}">${ICON_HEART}</button>
     ${d.catalog ? '<div class="catalog-note">Referencia de catálogo 0 km · no es un aviso de un auto puntual</div>' : ""}
     <a class="photo" href="${esc(d.url)}" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true">
       <span class="noimg">${ICON_CAR}</span>${img}${tags}
@@ -564,6 +590,13 @@ function render() {
     $("#more").hidden = true;
     return;
   }
+  if (!n && FLAGS.favs) {
+    $("#list").innerHTML = `<div class="empty-state"><h2>${FAV.count() ? "Tus guardados no calzan con estos filtros" : "Aún no guardas autos"}</h2>
+      <p>${FAV.count() ? "Quita algún filtro para verlos." : "Usa el corazón de cada aviso para guardarlo. Quedan en este navegador."}</p>
+      <button type="button" class="btn ghost" data-clear="flag" data-v="favs">Ver todos los autos</button></div>`;
+    $("#more").hidden = true;
+    return;
+  }
   if (!n) {
     const sugg = $$("#active-chips .chip").map((c) => {
       const b = $("button", c);
@@ -576,9 +609,96 @@ function render() {
     $("#more").hidden = true;
     return;
   }
-  $("#list").innerHTML = FILTERED.slice(0, shown).map(card).join("");
+  $("#list").innerHTML = FILTERED.slice(0, shown).map(card).join("") + (FLAGS.favs && shown >= n ? similarHtml() : "");
   $("#more").hidden = shown >= n;
   if (!$("#more").hidden) $("#more").textContent = `Mostrar más (${fmt.format(n - shown)} restantes)`;
+}
+
+// ------------------------------------------------------------------ personal: guardados, búsquedas, novedades
+const missingFavs = () => FAV.urls().filter((u) => !ALL.some((d) => d.url === u)).length;
+
+function sinceDate() {
+  const h = lastHash || location.hash;
+  const saved = BUSQ.guardadas().find((b) => b.hash === h);
+  if (saved) {
+    if (!SEARCH_SEEN.has(h)) SEARCH_SEEN.set(h, BUSQ.visitar(h));
+    return SEARCH_SEEN.get(h);
+  }
+  return PREV_VISIT;
+}
+
+// Parecidos a los guardados: mismo modelo, ±1 año, precio ±15 %
+function similarHtml() {
+  const favs = ALL.filter((d) => FAV.has(d.url) && d._mk);
+  if (!favs.length) return "";
+  const out = ALL.filter((d) => !FAV.has(d.url) && !d.catalog && favs.some((f) => f._mk === d._mk && Math.abs((f.year || 0) - (d.year || 0)) <= 1
+    && Math.abs(d.price_clp - f.price_clp) <= 0.15 * f.price_clp)).sort((a, b) => (dealRatio(a) ?? 0) - (dealRatio(b) ?? 0)).slice(0, 6);
+  return out.length ? `<h2 class="similar-title">Parecidos a tus guardados <small>mismo modelo, año cercano y precio parecido</small></h2>${out.map(card).join("")}` : "";
+}
+
+function bindPersonal() {
+  $("#list").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-fav]"); if (!b) return;
+    const d = ALL.find((x) => x.url === b.dataset.fav);
+    const on = FAV.toggle(b.dataset.fav, d);
+    b.setAttribute("aria-pressed", String(on));
+    b.title = on ? "Quitar de guardados" : "Guardar";
+    if (FLAGS.favs) apply(); else afterApply();
+  });
+  const bodyChip = (v, label) => ({ id: v, label, activo: () => sel.body.has(v), alternar: () => toggle(sel.body, v) });
+  syncQuick = Comun.chipsRapidos($("#quick"), [
+    { id: "favs", label: "Guardados", activo: () => FLAGS.favs, alternar: () => { FLAGS.favs = !FLAGS.favs; } },
+    { id: "nuevos", label: "Nuevos para ti", activo: () => FLAGS.nuevos, alternar: () => { FLAGS.nuevos = !FLAGS.nuevos; } },
+    { id: "below", label: "Bajo la mediana", activo: () => $("#f-below").checked, alternar: () => { $("#f-below").checked = !$("#f-below").checked; if ($("#f-below").checked) $("#sort").value = "deal"; } },
+    { id: "auto", label: "Automática", activo: () => $("#f-trans").value === "automática", alternar: () => { $("#f-trans").value = $("#f-trans").value === "automática" ? "" : "automática"; } },
+    { id: "km80", label: "Hasta 80.000 km", activo: () => $("#f-kmmax").value === "80000", alternar: () => { $("#f-kmmax").value = $("#f-kmmax").value === "80000" ? "" : "80000"; } },
+    { id: "y2020", label: "2020 o más nuevo", activo: () => $("#f-ymin").value === "2020", alternar: () => { $("#f-ymin").value = $("#f-ymin").value === "2020" ? "" : "2020"; } },
+    bodyChip("suv", "SUV"), bodyChip("pick-up", "Pickup"), bodyChip("hatchback", "Hatchback"), bodyChip("sedán", "Sedán"),
+    { id: "single", label: "Único dueño", activo: () => $('[data-bool="single_owner"]').checked, alternar: () => { const c = $('[data-bool="single_owner"]'); c.checked = !c.checked; } },
+  ], apply);
+  searchesDlg = Comun.dialogoBusquedas(BUSQ, () => ({ hash: lastHash, etiqueta: currentLabel(), total: FILTERED.length }), afterApply);
+  $("#open-searches").addEventListener("click", () => searchesDlg.abrir());
+  navSync = Comun.navInferior({
+    list: () => { FLAGS.favs = false; apply(); window.scrollTo({ top: 0 }); },
+    filters: () => openFilters(true),
+    favs: () => { FLAGS.favs = !FLAGS.favs; apply(); window.scrollTo({ top: 0 }); },
+    searches: () => searchesDlg.abrir(),
+    guide: () => $("#open-guide").click(),
+  });
+  $("#news").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-news]"); if (!b) return;
+    FLAGS.nuevos = b.dataset.news === "on"; apply();
+  });
+}
+
+const currentLabel = () => $$("#active-chips .chip").map((c) => c.firstChild.textContent.trim()).join(" · ");
+const recordRecent = debounce(() => { if (lastHash && currentLabel()) BUSQ.reciente(lastHash, currentLabel(), FILTERED.length); }, 4000);
+
+function afterApply() {
+  syncQuick();
+  const nNew = SINCE ? FILTERED.filter((d) => d.first_seen > SINCE).length : 0;
+  const saved = BUSQ.guardadas().some((b) => b.hash === lastHash);
+  const news = $("#news");
+  if (FLAGS.nuevos) {
+    news.hidden = false;
+    news.innerHTML = SINCE ? `Mostrando solo lo nuevo desde ${saved ? "la última vez que abriste esta búsqueda" : "tu última visita"} (${Comun.fecha(SINCE)}). <button type="button" class="link" data-news="off">Ver todos</button>`
+      : `Es tu primera visita en este navegador: la próxima vez aquí verás lo nuevo. <button type="button" class="link" data-news="off">Ver todos</button>`;
+  } else if (nNew && nNew < FILTERED.length) {
+    news.hidden = false;
+    news.innerHTML = `<b>${fmt.format(nNew)} ${nNew === 1 ? "auto nuevo" : "autos nuevos"}</b> desde ${saved ? "la última vez que abriste esta búsqueda" : "tu última visita"} (${Comun.fecha(SINCE)}). <button type="button" class="link" data-news="on">Ver solo esos</button>`;
+  } else news.hidden = !RESPALDO;
+  if (RESPALDO && !news.innerHTML.startsWith("No pudimos")) news.innerHTML = RESPALDO + (news.hidden ? "" : "<br>" + news.innerHTML);
+  if (RESPALDO) news.hidden = false;
+  if (FLAGS.favs && missingFavs()) {
+    news.hidden = false;
+    news.innerHTML = `${missingFavs()} de tus guardados ya no están publicados en los portales.`;
+  }
+  navSync(FLAGS.favs ? "favs" : "list", {
+    filters: Number($("#filters-badge").textContent) || 0, favs: FAV.count(), searches: BUSQ.guardadas().length,
+  });
+  $("#searches-badge").hidden = !BUSQ.guardadas().length;
+  $("#searches-badge").textContent = BUSQ.guardadas().length;
+  recordRecent();
 }
 
 // ------------------------------------------------------------------ comparar (hasta 3)
@@ -670,6 +790,8 @@ function saveHash() {
     else if (el.value && !(k === "sort" && el.value === "price")) p.set(k, el.value);
   });
   for (const [k, set] of Object.entries(sel)) if (set.size) p.set(k, [...set].join("~"));
+  if (FLAGS.favs) p.set("guardados", 1);
+  if (FLAGS.nuevos) p.set("nuevos", 1);
   lastHash = p.toString() ? "#" + p.toString() : "";
   history.replaceState(null, "", lastHash || location.pathname + location.search);
 }
@@ -682,6 +804,7 @@ function restoreFromHash() {
     else el.value = p.get(k);
   });
   for (const k of Object.keys(sel)) if (p.has(k)) p.get(k).split("~").filter(Boolean).forEach((v) => sel[k].add(v));
+  FLAGS.favs = p.get("guardados") === "1"; FLAGS.nuevos = p.get("nuevos") === "1";
   if (sel.brands.size) buildModels();
   setTimeout(() => $$("details.fold").forEach((d) => {
     const active = $$("input[type=checkbox]", d).some((i) => i.checked !== DEFAULT_CHECKED.has(i.id)) || $$("select", d).some((x) => x.value);

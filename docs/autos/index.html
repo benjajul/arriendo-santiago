@@ -18,7 +18,7 @@
 <!-- ============================== CABECERA ============================== -->
 <header class="topbar">
   <a class="brand" href="./" aria-label="Autos, inicio">
-    <svg class="logo" viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#252B31"/><path d="M6 20v-4l3-5h12l4 5h1v4z" fill="#fff"/><circle cx="11" cy="21" r="3" fill="#E45B3B" stroke="#252B31" stroke-width="2"/><circle cx="21" cy="21" r="3" fill="#E45B3B" stroke="#252B31" stroke-width="2"/></svg>
+    <svg class="logo" viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#172A46"/><path d="M6 20v-4l3-5h12l4 5h1v4z" fill="#fff"/><circle cx="11" cy="21" r="3" fill="#E45B3B" stroke="#172A46" stroke-width="2"/><circle cx="21" cy="21" r="3" fill="#E45B3B" stroke="#172A46" stroke-width="2"/></svg>
     <span class="brand-text"><b>Autos</b><small>Varios portales, una sola búsqueda</small></span>
   </a>
   <nav class="sections" aria-label="Secciones">
@@ -213,6 +213,10 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
           Filtros <span id="filters-badge" class="badge" hidden></span>
         </button>
+        <button type="button" id="open-searches" class="btn ghost" aria-haspopup="dialog">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/></svg>
+          Búsquedas <span id="searches-badge" class="badge" hidden></span>
+        </button>
         <label class="sort"><span class="sr-only">Ordenar por</span>
           <select id="sort">
             <option value="price">Menor precio</option>
@@ -230,6 +234,8 @@
         </button>
       </div>
     </div>
+    <div id="quick" class="quick-row" role="group" aria-label="Filtros rápidos"></div>
+    <p id="news" class="notice news" hidden></p>
     <div class="active-row">
       <div id="active-chips" class="active-chips"></div>
     </div>
@@ -310,8 +316,33 @@
   </div>
 </dialog>
 
+<!-- Búsquedas guardadas y recientes (se guardan solo en este navegador) -->
+<dialog id="searches-dialog" class="compare-dialog searches" aria-labelledby="searches-title">
+  <div class="dialog-head">
+    <h2 id="searches-title">Tus búsquedas</h2>
+    <button type="button" class="icon-btn" id="searches-close" aria-label="Cerrar búsquedas">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+    </button>
+  </div>
+  <div class="compare-body searches-body">
+    <form id="save-search" class="save-search">
+      <label for="search-name">Guardar la búsqueda actual</label>
+      <div class="row"><input id="search-name" type="text" maxlength="60" placeholder="Ej.: 2D cerca del metro en Ñuñoa">
+      <button type="submit" class="btn primary">Guardar</button></div>
+      <p class="hint">Cuando vuelvas, verás cuántos avisos nuevos calzan con cada búsqueda guardada. Se guardan solo en este navegador.</p>
+    </form>
+    <h3>Guardadas</h3>
+    <ul id="saved-list" class="search-list"></ul>
+    <h3>Recientes</h3>
+    <ul id="recent-list" class="search-list"></ul>
+  </div>
+</dialog>
+
+<nav class="bottom-nav" aria-label="Navegación"><button type="button" data-nav="list"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><span>Autos</span></button><button type="button" data-nav="filters"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg><span>Filtros</span><i class="nb" data-badge="filters" hidden></i></button><button type="button" data-nav="favs"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg><span>Guardados</span><i class="nb" data-badge="favs" hidden></i></button><button type="button" data-nav="searches"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/></svg><span>Búsquedas</span><i class="nb" data-badge="searches" hidden></i></button><button type="button" data-nav="guide"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h11"/></svg><span>Antes de comprar</span></button></nav>
+
 <div class="scrim" hidden></div>
 
+<script src="../comun.js" defer></script>
 <script src="app.js" defer></script>
 </body>
 </html>
