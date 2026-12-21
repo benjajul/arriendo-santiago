@@ -1,14 +1,7 @@
 {
   "por_portal": {
-    "chileautos": {
-      "verificado": 548,
-      "probable": 249,
-      "sin_datos": 156,
-      "conflicto": 38,
-      "pendiente": 12
-    },
     "derco": {
-      "probable": 31,
+      "probable": 30,
       "sin_datos": 27,
       "pendiente": 6
     },
@@ -26,14 +19,21 @@
       "sin_datos": 1183,
       "probable": 2328,
       "pendiente": 332
+    },
+    "chileautos": {
+      "verificado": 548,
+      "probable": 249,
+      "sin_datos": 156,
+      "conflicto": 38,
+      "pendiente": 12
     }
   },
   "total": {
-    "verificado": 550,
-    "probable": 13789,
+    "probable": 13788,
     "sin_datos": 6534,
-    "conflicto": 38,
-    "pendiente": 3772
+    "pendiente": 3772,
+    "verificado": 550,
+    "conflicto": 38
   },
   "modelos_pendientes_frecuentes": [
     [

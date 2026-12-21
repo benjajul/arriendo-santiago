@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-15T06:30:26+00:00",
+  "updated_at": "2026-12-21T19:08:49+00:00",
   "uf": 41550.02,
   "sources": {
     "yapo": {
@@ -81,7 +81,7 @@
       "ok": true,
       "label": "Autocorp Seminuevos",
       "listings": 7,
-      "date": "2026-12-15",
+      "date": "2026-12-21",
       "with_detail": 7,
       "fill": {
         "price_clp": 100,
@@ -105,9 +105,9 @@
     "derco": {
       "ok": true,
       "label": "Derco (0 km)",
-      "listings": 64,
-      "date": "2026-12-15",
-      "with_detail": 64,
+      "listings": 63,
+      "date": "2026-12-21",
+      "with_detail": 63,
       "fill": {
         "price_clp": 100,
         "brand": 81,
@@ -123,20 +123,20 @@
         "single_owner": 0,
         "maintenance_ok": 0
       },
-      "requests": 65,
+      "requests": 64,
       "errors": 0,
       "blocked": 0
     }
   },
   "total": 24780,
-  "active": 24661,
+  "active": 24660,
   "clasificacion_carroceria": {
     "version": "1.0",
     "catalogo": "curado-v1-2026-12",
-    "verificado": 609,
     "probable": 13809,
     "sin_datos": 6548,
-    "conflicto": 41,
-    "pendiente": 3773
+    "pendiente": 3773,
+    "verificado": 609,
+    "conflicto": 41
   }
 }

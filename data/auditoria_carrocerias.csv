@@ -162,12 +162,12 @@ pendiente,yapo,BMW,M440I,2023 Bmw M440i Gran Coupe Xdrive 3.0 At,,titulo: coupe,
 pendiente,mercadolibre,BMW,Serie,BMW Serie 2 2019 3.0 Coupe Lci,,titulo: coupe,https://auto.mercadolibre.cl/MLC-2469191981-bmw-serie-2-30-coupe-lci-_JM
 pendiente,yapo,BYD,S6,Byd S6 2014 Vehículo Suv,,titulo: suv,https://www.yapo.cl/autos-usados/byd-s6-2014-vehiculo-suv/26120863
 pendiente,yapo,Changan,,Furgón M201 Changan,,titulo: furgon,https://www.yapo.cl/autos-usados/furgon-m201-changan/25951112
-pendiente,chileautos,Changan,MD201,2022 Changan Md201 1.2 4X2 BOX DA AC MT 2P.,Box,"catalogo: chasis|pickup (catalogo, MD201) ; portal: Box (ambiguo, sin mapear)",https://www.chileautos.cl/vehiculos/detalles/2022-changan-md201-1-2-4x2-box-da-ac-mt-2p/CL-AD-21178771/
 pendiente,yapo,Changan,MD201,Changan Md 201 Motor 1.2 Año 2015,,"catalogo: chasis|pickup (catalogo, MD201)",https://www.yapo.cl/autos-usados/changan-md-201-motor-1-2-ano-2015/26222077
 pendiente,yapo,Changan,MD201,Changan Md201 Md 201 Xl 1.5 2019,,"catalogo: chasis|pickup (catalogo, MD201)",https://www.yapo.cl/autos-usados/changan-md201-md-201-xl-1-5-2019/31026821
 pendiente,yapo,Changan,MD201,Se Vende Camioneta Changan Md201 2021,,"catalogo: chasis|pickup (catalogo, MD201)",https://www.yapo.cl/autos-usados/se-vende-camioneta-changan-md201-2021/33046072
 pendiente,yapo,Changan,MD201,Camioneta Changan Md 201,,"catalogo: chasis|pickup (catalogo, MD201)",https://www.yapo.cl/autos-usados/camioneta-changan-md-201/26248826
 pendiente,yapo,Changan,MD201,Changan Md201 2022,,"catalogo: chasis|pickup (catalogo, MD201)",https://www.yapo.cl/autos-usados/changan-md201-2022/33325477
+pendiente,chileautos,Changan,MD201,2022 Changan Md201 1.2 4X2 BOX DA AC MT 2P.,Box,"catalogo: chasis|pickup (catalogo, MD201) ; portal: Box (ambiguo, sin mapear)",https://www.chileautos.cl/vehiculos/detalles/2022-changan-md201-1-2-4x2-box-da-ac-mt-2p/CL-AD-21178771/
 pendiente,yapo,Changan,MD201,Changan Md201 2022,,"catalogo: chasis|pickup (catalogo, MD201)",https://www.yapo.cl/autos-usados/changan-md201-2022/25997827
 pendiente,yapo,Changan,MD201,Changan Md201,,"catalogo: chasis|pickup (catalogo, MD201)",https://www.yapo.cl/autos-usados/changan-md201/26537366
 pendiente,yapo,Changan,MD201,Changan Md201 2021,,"catalogo: chasis|pickup (catalogo, MD201)",https://www.yapo.cl/autos-usados/changan-md201-2021/26222678
@@ -882,9 +882,9 @@ pendiente,mercadolibre,Fiat,Doblo,Fiat Doblo 2018 Maxi Xl 1.6cc,,"catalogo: furg
 pendiente,yapo,Fiat,Doblo,Fiat Doblo 2016,,"catalogo: furgon|minivan (catalogo, Doblo)",https://www.yapo.cl/autos-usados/fiat-doblo-2016/26120640
 pendiente,yapo,Fiat,Doblo,Fiat Doblo 1.3 Diesel Año 2018,,"catalogo: furgon|minivan (catalogo, Doblo)",https://www.yapo.cl/autos-usados/fiat-doblo-1-3-diesel-ano-2018/26130758
 pendiente,yapo,Fiat,Doblo,Fiat Doblo 2017,,"catalogo: furgon|minivan (catalogo, Doblo)",https://www.yapo.cl/autos-usados/fiat-doblo-2017/28075531
-pendiente,chileautos,Fiat,Ducato,2016 Fiat Ducato,,"catalogo: chasis|furgon|minibus (catalogo, Ducato)",https://www.chileautos.cl/vehiculos/detalles/2016-fiat-ducato/CL-AD-21228871/
 pendiente,yapo,Fiat,Ducato,Fiat Ducato 2012,,"catalogo: chasis|furgon|minibus (catalogo, Ducato)",https://www.yapo.cl/autos-usados/fiat-ducato-2012/26235903
 pendiente,yapo,Fiat,Ducato,Fiat Ducato 2018,,"catalogo: chasis|furgon|minibus (catalogo, Ducato)",https://www.yapo.cl/autos-usados/fiat-ducato-2018/33315791
+pendiente,chileautos,Fiat,Ducato,2016 Fiat Ducato,,"catalogo: chasis|furgon|minibus (catalogo, Ducato)",https://www.chileautos.cl/vehiculos/detalles/2016-fiat-ducato/CL-AD-21228871/
 pendiente,yapo,Fiat,Ducato,Fiat Ducato Knaus Live Traveller Dkg 600,,"catalogo: chasis|furgon|minibus (catalogo, Ducato)",https://www.yapo.cl/autos-usados/fiat-ducato-knaus-live-traveller-dkg-600/31476531
 pendiente,mercadolibre,Fiat,Ducato,Fiat Ducato 2.3 2021 Xgo Dynamic,,"catalogo: chasis|furgon|minibus (catalogo, Ducato)",https://auto.mercadolibre.cl/MLC-2475684939-fiat-ducato-23-xgo-dynamic-2021-_JM
 pendiente,yapo,Ford,Fiesta,Ford Fiesta,,"catalogo: hatchback|sedan (catalogo, Fiesta)",https://www.yapo.cl/autos-usados/ford-fiesta/26071894
@@ -1474,7 +1474,6 @@ pendiente,yapo,Hyundai,H-1,Hyundai H-1 Sw Gl 2.5 Crdi 6s Poli,,"catalogo: furgon
 pendiente,yapo,Hyundai,H-1,"Hyundai H-1 Sw, Año 2017",,"catalogo: furgon|minibus|minivan (catalogo, H-1) ; titulo: station_wagon",https://www.yapo.cl/autos-usados/hyundai-h-1-sw-ano-2017/25995174
 pendiente,yapo,Hyundai,H-1,Se Vende Hyundai H1,,"catalogo: furgon|minibus|minivan (catalogo, H-1)",https://www.yapo.cl/autos-usados/se-vende-hyundai-h1/33072927
 pendiente,yapo,Hyundai,H-1,Hyundai H1 2020,,"catalogo: furgon|minibus|minivan (catalogo, H-1)",https://www.yapo.cl/autos-usados/hyundai-h1-2020/28227563
-pendiente,chileautos,Hyundai,Porter,2022 Hyundai Porter II Porter,Otro,"catalogo: chasis|pickup (catalogo, Porter) ; portal: Otro (ambiguo, sin mapear)",https://www.chileautos.cl/vehiculos/detalles/2022-hyundai-porter-ii-porter/CP-AD-8559170/
 pendiente,yapo,Hyundai,Porter,Hyundai Porter 2003,,"catalogo: chasis|pickup (catalogo, Porter)",https://www.yapo.cl/autos-usados/hyundai-porter-2003/25833644
 pendiente,yapo,Hyundai,Porter,Hyundai Porter 2003,,"catalogo: chasis|pickup (catalogo, Porter)",https://www.yapo.cl/autos-usados/hyundai-porter-2003/26173043
 pendiente,yapo,Hyundai,Porter,Hyundai Porter Excelente Se Vende,,"catalogo: chasis|pickup (catalogo, Porter)",https://www.yapo.cl/autos-usados/hyundai-porter-excelente-se-vende/25819527
@@ -1527,6 +1526,7 @@ pendiente,yapo,Hyundai,Porter,Hyundai Porter 2017,,"catalogo: chasis|pickup (cat
 pendiente,yapo,Hyundai,Porter,2021 Hyundai Porter Ii Hi Super 2.5 Diésel Recibo Vehiculo En Pago Vendo O Permuto!,,"catalogo: chasis|pickup (catalogo, Porter)",https://www.yapo.cl/autos-usados/2021-hyundai-porter-ii-hi-super-2-5-diesel-recibo-vehiculo-en-pago-vendo-o-permuto/33309744
 pendiente,yapo,Hyundai,Porter,Hyundai Porter 2022,,"catalogo: chasis|pickup (catalogo, Porter)",https://www.yapo.cl/autos-usados/hyundai-porter-2022/33336528
 pendiente,yapo,Hyundai,Porter,Hyundai Porter Ii Hi Super Dohc 2.5 2022,,"catalogo: chasis|pickup (catalogo, Porter)",https://www.yapo.cl/autos-usados/hyundai-porter-ii-hi-super-dohc-2-5-2022/33204355
+pendiente,chileautos,Hyundai,Porter,2022 Hyundai Porter II Porter,Otro,"catalogo: chasis|pickup (catalogo, Porter) ; portal: Otro (ambiguo, sin mapear)",https://www.chileautos.cl/vehiculos/detalles/2022-hyundai-porter-ii-porter/CP-AD-8559170/
 pendiente,yapo,Hyundai,Porter,Hyundai Porter H100,,"catalogo: chasis|pickup (catalogo, Porter)",https://www.yapo.cl/autos-usados/hyundai-porter-h100/26111977
 pendiente,yapo,Hyundai,Porter,Hyundai Porter 2022,,"catalogo: chasis|pickup (catalogo, Porter)",https://www.yapo.cl/autos-usados/hyundai-porter-2022/33259688
 pendiente,yapo,Hyundai,Porter,Hyundai Porter 2022,,"catalogo: chasis|pickup (catalogo, Porter)",https://www.yapo.cl/autos-usados/hyundai-porter-2022/33341131
@@ -1676,12 +1676,6 @@ pendiente,yapo,Kia,Cerato,Kia Cerato 2021,,"catalogo: hatchback|sedan (catalogo,
 pendiente,yapo,Kia,Cerato,Kia Motors Cerato 2021,,"catalogo: hatchback|sedan (catalogo, Cerato)",https://www.yapo.cl/autos-usados/kia-motors-cerato-2021/26318682
 pendiente,yapo,Kia,Cerato,Kia Cerato 2022,,"catalogo: hatchback|sedan (catalogo, Cerato)",https://www.yapo.cl/autos-usados/kia-cerato-2022/33351419
 pendiente,yapo,Kia,Cerato,Kia Cerato 5 2024,,"catalogo: hatchback|sedan (catalogo, Cerato)",https://www.yapo.cl/autos-usados/kia-cerato-5-2024/33294080
-pendiente,chileautos,Kia,Frontier,2016 Kia Frontier 2.5,,"catalogo: chasis|pickup (catalogo, Frontier)",https://www.chileautos.cl/vehiculos/detalles/2016-kia-frontier-2-5/CL-AD-20990311/
-pendiente,chileautos,Kia,Frontier,2017 Kia Frontier 2.5 CRDI DIESEL 4X2 MT 2P.,,"catalogo: chasis|pickup (catalogo, Frontier)",https://www.chileautos.cl/vehiculos/detalles/2017-kia-frontier-2-5-crdi-diesel-4x2-mt-2p/CL-AD-21245386/
-pendiente,chileautos,Kia,Frontier,2016 Kia Frontier ,Furgonado,"catalogo: chasis|pickup (catalogo, Frontier) ; portal: Furgonado (ambiguo, sin mapear)",https://www.chileautos.cl/vehiculos/detalles/2016-kia-frontier/CL-AD-20376508/
-pendiente,chileautos,Kia,Frontier,2019 Kia Frontier 2.5,,"catalogo: chasis|pickup (catalogo, Frontier)",https://www.chileautos.cl/vehiculos/detalles/2019-kia-frontier-2-5/CL-AD-20524723/
-pendiente,chileautos,Kia,Frontier,2020 Kia Frontier 2.5 ,,"catalogo: chasis|pickup (catalogo, Frontier)",https://www.chileautos.cl/vehiculos/detalles/2020-kia-frontier-2-5/CL-AD-21232045/
-pendiente,chileautos,Kia,Frontier,2026 Kia FRONTIER LX 2.5,,"catalogo: chasis|pickup (catalogo, Frontier)",https://www.chileautos.cl/vehiculos/detalles/2026-kia-frontier-lx-2-5/CL-AD-20869138/
 pendiente,yapo,Kia,Frontier,Kia Motors Frontier 2003,,"catalogo: chasis|pickup (catalogo, Frontier)",https://www.yapo.cl/autos-usados/kia-motors-frontier-2003/26312114
 pendiente,yapo,Kia,Frontier,Camioneta Kia Frontier,,"catalogo: chasis|pickup (catalogo, Frontier)",https://www.yapo.cl/autos-usados/camioneta-kia-frontier/26224026
 pendiente,yapo,Kia,Frontier,"Kia Frontier 2,7",,"catalogo: chasis|pickup (catalogo, Frontier)",https://www.yapo.cl/autos-usados/kia-frontier-2-7/27965647
@@ -1706,8 +1700,10 @@ pendiente,yapo,Kia,Frontier,Kia Frontier,,"catalogo: chasis|pickup (catalogo, Fr
 pendiente,yapo,Kia,Frontier,"Kia Frontier 2,5",,"catalogo: chasis|pickup (catalogo, Frontier)",https://www.yapo.cl/autos-usados/kia-frontier-2-5/26409286
 pendiente,yapo,Kia,Frontier,Camioneta De Carga Kia Frontier 2011,,"catalogo: chasis|pickup (catalogo, Frontier)",https://www.yapo.cl/autos-usados/camioneta-de-carga-kia-frontier-2011/26148625
 pendiente,yapo,Kia,Frontier,Kia Motors Frontier 2013,,"catalogo: chasis|pickup (catalogo, Frontier)",https://www.yapo.cl/autos-usados/kia-motors-frontier-2013/26178728
+pendiente,chileautos,Kia,Frontier,2016 Kia Frontier 2.5,,"catalogo: chasis|pickup (catalogo, Frontier)",https://www.chileautos.cl/vehiculos/detalles/2016-kia-frontier-2-5/CL-AD-20990311/
 pendiente,yapo,Kia,Frontier,Kia Frontier 2015,,"catalogo: chasis|pickup (catalogo, Frontier)",https://www.yapo.cl/autos-usados/kia-frontier-2015/33160982
 pendiente,yapo,Kia,Frontier,Kia Frontier Chc 2.5 Crdi Mec - 2015 | 5958,,"catalogo: chasis|pickup (catalogo, Frontier)",https://www.yapo.cl/autos-usados/kia-frontier-chc-2-5-crdi-mec-2015-5958/33337657
+pendiente,chileautos,Kia,Frontier,2017 Kia Frontier 2.5 CRDI DIESEL 4X2 MT 2P.,,"catalogo: chasis|pickup (catalogo, Frontier)",https://www.chileautos.cl/vehiculos/detalles/2017-kia-frontier-2-5-crdi-diesel-4x2-mt-2p/CL-AD-21245386/
 pendiente,yapo,Kia,Frontier,Kia Motors Frontier 2016,,"catalogo: chasis|pickup (catalogo, Frontier)",https://www.yapo.cl/autos-usados/kia-motors-frontier-2016/26190699
 pendiente,yapo,Kia,Frontier,Kia Frontier Camión 2012,,"catalogo: chasis|pickup (catalogo, Frontier)",https://www.yapo.cl/autos-usados/kia-frontier-camion-2012/32336172
 pendiente,yapo,Kia,Frontier,Kia Frontier 2017,,"catalogo: chasis|pickup (catalogo, Frontier)",https://www.yapo.cl/autos-usados/kia-frontier-2017/33293550
@@ -1719,12 +1715,14 @@ pendiente,yapo,Kia,Frontier,Kia Frontier 2.5,,"catalogo: chasis|pickup (catalogo
 pendiente,yapo,Kia,Frontier,Kia Frontier 2.5 Año 2015,,"catalogo: chasis|pickup (catalogo, Frontier)",https://www.yapo.cl/autos-usados/kia-frontier-2-5-ano-2015/32338794
 pendiente,yapo,Kia,Frontier,Kia Frontier,,"catalogo: chasis|pickup (catalogo, Frontier)",https://www.yapo.cl/autos-usados/kia-frontier/26394442
 pendiente,yapo,Kia,Frontier,Kia Frontier 2016,,"catalogo: chasis|pickup (catalogo, Frontier)",https://www.yapo.cl/autos-usados/kia-frontier-2016/33323678
+pendiente,chileautos,Kia,Frontier,2016 Kia Frontier ,Furgonado,"catalogo: chasis|pickup (catalogo, Frontier) ; portal: Furgonado (ambiguo, sin mapear)",https://www.chileautos.cl/vehiculos/detalles/2016-kia-frontier/CL-AD-20376508/
 pendiente,yapo,Kia,Frontier,Kia Frontier 2015,,"catalogo: chasis|pickup (catalogo, Frontier)",https://www.yapo.cl/autos-usados/kia-frontier-2015/33337562
 pendiente,yapo,Kia,Frontier,Kia Motors Frontier 2017,,"catalogo: chasis|pickup (catalogo, Frontier)",https://www.yapo.cl/autos-usados/kia-motors-frontier-2017/26123972
 pendiente,yapo,Kia,Frontier,Kia Frontier 2.5 Mt 6 2015,,"catalogo: chasis|pickup (catalogo, Frontier)",https://www.yapo.cl/autos-usados/kia-frontier-2-5-mt-6-2015/26125282
 pendiente,yapo,Kia,Frontier,Camioneta Kia Frontier Año 2014 Con Furgon Termico Y Equipo De Frio,,"catalogo: chasis|pickup (catalogo, Frontier) ; titulo: furgon",https://www.yapo.cl/autos-usados/camioneta-kia-frontier-ano-2014-con-furgon-termico-y-equipo-de-frio/30372400
 pendiente,yapo,Kia,Frontier,Excelente Kia Frontier 2015,,"catalogo: chasis|pickup (catalogo, Frontier)",https://www.yapo.cl/autos-usados/excelente-kia-frontier-2015/27957373
 pendiente,yapo,Kia,Frontier,Kia Frontier 2018,,"catalogo: chasis|pickup (catalogo, Frontier)",https://www.yapo.cl/autos-usados/kia-frontier-2018/26308842
+pendiente,chileautos,Kia,Frontier,2019 Kia Frontier 2.5,,"catalogo: chasis|pickup (catalogo, Frontier)",https://www.chileautos.cl/vehiculos/detalles/2019-kia-frontier-2-5/CL-AD-20524723/
 pendiente,yapo,Kia,Frontier,Vendo Kia Frontier Deluxe,,"catalogo: chasis|pickup (catalogo, Frontier)",https://www.yapo.cl/autos-usados/vendo-kia-frontier-deluxe/25914302
 pendiente,yapo,Kia,Frontier,Se Vende Kia Frontier 2018,,"catalogo: chasis|pickup (catalogo, Frontier)",https://www.yapo.cl/autos-usados/se-vende-kia-frontier-2018/28116502
 pendiente,yapo,Kia,Frontier,Kia Motores Frontier 2018,,"catalogo: chasis|pickup (catalogo, Frontier)",https://www.yapo.cl/autos-usados/kia-motores-frontier-2018/26043177
@@ -1740,7 +1738,9 @@ pendiente,yapo,Kia,Frontier,Kia Frontier 2020,,"catalogo: chasis|pickup (catalog
 pendiente,yapo,Kia,Frontier,Kia Motors Frontier 2019,,"catalogo: chasis|pickup (catalogo, Frontier)",https://www.yapo.cl/autos-usados/kia-motors-frontier-2019/33021006
 pendiente,yapo,Kia,Frontier,Kia Frontier 2023,,"catalogo: chasis|pickup (catalogo, Frontier)",https://www.yapo.cl/autos-usados/kia-frontier-2023/25978400
 pendiente,yapo,Kia,Frontier,"Kia Frontier 2021, Liberada",,"catalogo: chasis|pickup (catalogo, Frontier)",https://www.yapo.cl/autos-usados/kia-frontier-2021-liberada/26036308
+pendiente,chileautos,Kia,Frontier,2020 Kia Frontier 2.5 ,,"catalogo: chasis|pickup (catalogo, Frontier)",https://www.chileautos.cl/vehiculos/detalles/2020-kia-frontier-2-5/CL-AD-21232045/
 pendiente,yapo,Kia,Frontier,Kia Frontier 2024,,"catalogo: chasis|pickup (catalogo, Frontier)",https://www.yapo.cl/autos-usados/kia-frontier-2024/33368548
+pendiente,chileautos,Kia,Frontier,2026 Kia FRONTIER LX 2.5,,"catalogo: chasis|pickup (catalogo, Frontier)",https://www.chileautos.cl/vehiculos/detalles/2026-kia-frontier-lx-2-5/CL-AD-20869138/
 pendiente,yapo,Kia,Hermosa,Vendo Hermosa Camioneta Suv,,titulo: suv,https://www.yapo.cl/autos-usados/vendo-hermosa-camioneta-suv/26121096
 pendiente,yapo,Kia,Rio,Kia Motors Rio 2000,,"catalogo: hatchback|sedan (catalogo, Rio)",https://www.yapo.cl/autos-usados/kia-motors-rio-2000/26431531
 pendiente,yapo,Kia,Rio,Kia Rio 2001,,"catalogo: hatchback|sedan (catalogo, Rio)",https://www.yapo.cl/autos-usados/kia-rio-2001/26350575
@@ -2351,16 +2351,16 @@ pendiente,mercadolibre,Mercedes-Benz,Sprinter,Mercedes-Benz Sprinter 2025 419 Cd
 pendiente,mercadolibre,Mercedes-Benz,Sprinter,Mercedes-Benz Sprinter 2025 419 Cdi 4x4 1.9 16+1 At Diesel,,"catalogo: chasis|furgon|minibus (catalogo, Sprinter)",https://auto.mercadolibre.cl/MLC-4578359586-mercedes-benz-sprinter-2025-_JM
 pendiente,yapo,Mercedes-Benz,Suv,Mercedes Benz Modelo Ml430 Suv,,titulo: suv,https://www.yapo.cl/autos-usados/mercedes-benz-modelo-ml430-suv/27885764
 pendiente,yapo,Mercedes-Benz,Suv,Suv 2022. Full. Único Dueño,,titulo: suv,https://www.yapo.cl/autos-usados/suv-2022-full-unico-dueno/26500270
-pendiente,chileautos,Mercedes-Benz,Vito,2017 Mercedes-Benz Vito Tourer 114,,"catalogo: furgon|minibus|minivan (catalogo, Vito)",https://www.chileautos.cl/vehiculos/detalles/2017-mercedes-benz-vito-tourer-114/CL-AD-21000697/
-pendiente,chileautos,Mercedes-Benz,Vito,2018 Mercedes-Benz Vito Tourer 114,,"catalogo: furgon|minibus|minivan (catalogo, Vito)",https://www.chileautos.cl/vehiculos/detalles/2018-mercedes-benz-vito-tourer-114/CL-AD-20583856/
-pendiente,chileautos,Mercedes-Benz,Vito,2020 Mercedes-Benz Vito Tourer 114,,"catalogo: furgon|minibus|minivan (catalogo, Vito)",https://www.chileautos.cl/vehiculos/detalles/2020-mercedes-benz-vito-tourer-114/CL-AD-19754060/
 pendiente,mercadolibre,Mercedes-Benz,Vito,Mercedes-Benz Vito 2015 114 Cdi 6 M3,,"catalogo: furgon|minibus|minivan (catalogo, Vito)",https://auto.mercadolibre.cl/MLC-2432126591-mercedes-benz-vito-114-cdi-6-m3-2015-_JM
 pendiente,yapo,Mercedes-Benz,Vito,Mercedes Benz Vito 2010,,"catalogo: furgon|minibus|minivan (catalogo, Vito)",https://www.yapo.cl/autos-usados/mercedes-benz-vito-2010/33329944
+pendiente,chileautos,Mercedes-Benz,Vito,2017 Mercedes-Benz Vito Tourer 114,,"catalogo: furgon|minibus|minivan (catalogo, Vito)",https://www.chileautos.cl/vehiculos/detalles/2017-mercedes-benz-vito-tourer-114/CL-AD-21000697/
 pendiente,mercadolibre,Mercedes-Benz,Vito,Mercedes-Benz Vito 2015 113 Cdi 4x2,,"catalogo: furgon|minibus|minivan (catalogo, Vito)",https://auto.mercadolibre.cl/MLC-4626991384-mercedes-benz-vito-113-cdi-4x2-2015-_JM
 pendiente,mercadolibre,Mercedes-Benz,Vito,Mercedes-Benz Vito 2015 113 Cdi 4x2,,"catalogo: furgon|minibus|minivan (catalogo, Vito)",https://auto.mercadolibre.cl/MLC-4627016646-mercedes-benz-vito-2015-_JM
+pendiente,chileautos,Mercedes-Benz,Vito,2018 Mercedes-Benz Vito Tourer 114,,"catalogo: furgon|minibus|minivan (catalogo, Vito)",https://www.chileautos.cl/vehiculos/detalles/2018-mercedes-benz-vito-tourer-114/CL-AD-20583856/
 pendiente,mercadolibre,Mercedes-Benz,Vito,Mercedes-Benz Vito 2017 Tourer 114,,"catalogo: furgon|minibus|minivan (catalogo, Vito)",https://auto.mercadolibre.cl/MLC-2469192601-mercedes-benz-vito-2017-_JM
 pendiente,yapo,Mercedes-Benz,Vito,Mercedes Benz Vito 2.1 Tourer 114 Cdi 9+1 Decreto 80 2019,,"catalogo: furgon|minibus|minivan (catalogo, Vito)",https://www.yapo.cl/autos-usados/mercedes-benz-vito-2-1-tourer-114-cdi-9-1-decreto-80-2019/33090137
 pendiente,yapo,Mercedes-Benz,Vito,Van Mercedes Benz Vito Tourer 2017,,"catalogo: furgon|minibus|minivan (catalogo, Vito)",https://www.yapo.cl/autos-usados/van-mercedes-benz-vito-tourer-2017/25837264
+pendiente,chileautos,Mercedes-Benz,Vito,2020 Mercedes-Benz Vito Tourer 114,,"catalogo: furgon|minibus|minivan (catalogo, Vito)",https://www.chileautos.cl/vehiculos/detalles/2020-mercedes-benz-vito-tourer-114/CL-AD-19754060/
 pendiente,yapo,Mercedes-Benz,Vito,Mercedes-benz Vito 116 Tourer 2.0 Automática 2026 -,,"catalogo: furgon|minibus|minivan (catalogo, Vito)",https://www.yapo.cl/autos-usados/mercedes-benz-vito-116-tourer-2-0-automatica-2026/33306545
 pendiente,yapo,Mini,Cooper,Mini Cooper 2010,,"catalogo: convertible|hatchback (catalogo, Cooper)",https://www.yapo.cl/autos-usados/mini-cooper-2010/26315695
 pendiente,yapo,Mini,Cooper,Mini Cooper,,"catalogo: convertible|hatchback (catalogo, Cooper)",https://www.yapo.cl/autos-usados/mini-cooper/26407489
