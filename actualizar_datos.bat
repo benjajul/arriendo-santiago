@@ -4,6 +4,7 @@ REM  Actualiza desde este computador los avisos que GitHub no
 REM  puede leer (esos portales bloquean a sus servidores):
 REM   - arriendos: Portal Inmobiliario y Yapo
 REM   - autos: Yapo, Mercado Libre, Chileautos y automotoras
+REM   - venta de viviendas: Portal Inmobiliario y Yapo
 REM  y los publica en la pagina.
 REM
 REM  Doble clic para correrlo a mano. La tarea programada lo
@@ -57,6 +58,12 @@ REM Si falla un portal de autos, igual se publican los arriendos.
 if errorlevel 1 echo Aviso: hubo un problema con los autos; se publican los arriendos igual.
 
 echo.
+echo Leyendo venta de casas y departamentos (Portal Inmobiliario y Yapo). Tarda unas 3 horas.
+REM Son mas de 70.000 avisos: cada semana se lee una parte, empezando por una busqueda distinta.
+"%VPY%" -m scraper.run --seccion venta --sources portalinmobiliario yapo --listing-minutes 75 --detail-minutes 20
+if errorlevel 1 echo Aviso: hubo un problema con la venta de viviendas; se publica lo demas igual.
+
+echo.
 echo Juntando con los datos que ya estan en GitHub...
 set /a INTENTO=0
 :subir
@@ -74,8 +81,13 @@ echo {}> "%TMPD%\autos_meta.json"
 git show origin/main:data/autos_estado.json > "%TMPD%\autos_estado.json" 2>nul
 git show origin/main:docs/autos/data/meta.json > "%TMPD%\autos_meta.json" 2>nul
 if exist "data\autos_ultima_corrida.json" "%VPY%" -m scraper.autos.run combine "%TMPD%\autos_estado.json" "%TMPD%\autos_meta.json"
+echo []> "%TMPD%\venta_estado.json"
+echo {}> "%TMPD%\venta_meta.json"
+git show origin/main:data/venta_estado.json > "%TMPD%\venta_estado.json" 2>nul
+git show origin/main:docs/venta/data/meta.json > "%TMPD%\venta_meta.json" 2>nul
+if exist "data\venta_ultima_corrida.json" "%VPY%" -m scraper.combine "%TMPD%\venta_estado.json" "%TMPD%\venta_meta.json" --seccion venta
 git reset -q origin/main
-git add docs/data docs/autos/data data historico
+git add docs/data docs/autos/data docs/venta/data data historico
 git diff --cached --quiet
 if not errorlevel 1 (
   echo Sin cambios en los avisos.

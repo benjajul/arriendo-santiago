@@ -3,12 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Arriendo Santiago · arriendos, ventas y autos de varios portales</title>
+  <title>Radar Queltehue · arriendos, ventas y autos de varios portales</title>
   <meta name="description" content="Arriendos, autos y pronto ventas de viviendas, terrenos y vacaciones: avisos de varios portales en una sola búsqueda, actualizados cada semana.">
   <meta name="theme-color" content="#172A46">
-  <meta property="og:title" content="Arriendo Santiago">
+  <meta property="og:title" content="Radar Queltehue">
+  <meta property="og:image" content="https://benjajul.github.io/arriendo-santiago/icon-512.png">
   <meta property="og:description" content="Avisos de varios portales en una sola búsqueda, siempre con el link al aviso original.">
-  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="favicon-32.png" type="image/png" sizes="32x32">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="inicio.css">
   <script>
@@ -21,18 +23,22 @@
 <header class="inicio-band">
   <div class="wrap">
     <div class="inicio-top">
-      <svg class="logo" viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><rect width="32" height="32" rx="8"/><path d="M8 23V14l8-6 8 6v9h-5v-6h-6v6z"/><circle cx="24" cy="24" r="5" fill="#E45B3B" stroke="#172A46" stroke-width="2"/></svg>
-      <b>Arriendo Santiago</b>
+      <img class="logo" src="logo-96.png" width="40" height="40" alt="">
+      <b>Radar Queltehue</b>
     </div>
     <h1>¿Qué estás buscando?</h1>
     <p>Juntamos los avisos de varios portales en un solo lugar y los actualizamos cada semana. Cada aviso lleva al original, donde se contacta y se cierra el trato.</p>
+    <div class="puertas" role="tablist" aria-label="Qué buscas">
+      <button type="button" role="tab" id="tab-viviendas" data-fam="viviendas" aria-controls="panel" aria-selected="true"></button>
+      <button type="button" role="tab" id="tab-vehiculos" data-fam="vehiculos" aria-controls="panel" aria-selected="false" tabindex="-1"></button>
+    </div>
     <a class="volver" id="volver" href="#" hidden></a>
   </div>
 </header>
 
 <main class="inicio-main" id="contenido">
   <div class="wrap">
-    <ul class="tiles" id="tiles" aria-label="Secciones"></ul>
+    <section id="panel" role="tabpanel" aria-labelledby="tab-viviendas"></section>
 
     <section class="franja" aria-label="Sobre el sitio">
       <div>
@@ -52,29 +58,69 @@
   </div>
 </main>
 
-<footer class="inicio-foot"><div class="wrap">Los avisos pertenecen a sus portales. Este sitio solo los ordena y enlaza.</div></footer>
+<footer class="inicio-foot"><div class="wrap">Los avisos pertenecen a sus portales. Radar Queltehue solo los ordena y enlaza.</div></footer>
 
 <script src="comun.js" defer></script>
 <script defer>
 document.addEventListener("DOMContentLoaded", async () => {
   const C = window.Comun, fmt = new Intl.NumberFormat("es-CL");
   const esc = (x) => String(x ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-  const tiles = document.getElementById("tiles");
-  tiles.innerHTML = C.SECCIONES.map((s) => s.estado === "activa"
-    ? `<li><a class="tile" href="${esc(s.href)}" data-id="${s.id}">${C.icono(s.icono, 36)}<h2>${esc(s.titulo)}</h2><p>${esc(s.desc)}</p>
-        <div class="estado" data-estado><span>Cargando…</span><span class="ir">Buscar</span></div></a></li>`
-    : `<li><div class="tile pronto">${C.icono(s.icono, 36)}<span class="pill">Próximamente</span><h2>${esc(s.titulo)}</h2><p>${esc(s.desc)}</p>
-        <div class="estado">En preparación</div></div></li>`).join("");
+  const panel = document.getElementById("panel"), tabs = [...document.querySelectorAll(".puertas [role=tab]")];
+  const META = {};   // id -> meta.json (conteo y fecha)
+
+  const tile = (s) => s.estado === "activa"
+    ? `<li><a class="tile" href="${esc(s.href)}" data-id="${s.id}">${C.icono(s.icono, 36)}<div class="tile-txt"><h3>${esc(s.rotulo)}</h3><p>${esc(s.desc)}</p></div>
+        <div class="estado" data-estado>${estado(s)}</div></a></li>`
+    : `<li><div class="tile pronto">${C.icono(s.icono, 36)}<div class="tile-txt"><h3>${esc(s.rotulo)}</h3><p>${esc(s.desc)}</p></div>
+        <div class="estado"><span class="pill">Próximamente</span></div></div></li>`;
+  function estado(s) {
+    const m = META[s.id];
+    if (m === undefined) return `<span>Cargando…</span><span class="ir">Buscar</span>`;
+    if (m === null) return `<span>Ver avisos</span><span class="ir">Buscar</span>`;
+    const n = m.active ?? m.total;
+    if (!n) return `<span>Reuniendo los primeros avisos</span><span class="ir">Ver</span>`;
+    return `<b>${fmt.format(n)}</b> ${n === 1 ? s.unidad[0] : s.unidad[1]} · ${C.fecha(m.updated_at.slice(0, 10))}<span class="ir">Buscar</span>`;
+  }
+  function puerta(fam) {
+    const F = C.FAMILIAS[fam], secs = C.SECCIONES.filter((s) => s.familia === fam);
+    const activas = secs.filter((s) => s.estado === "activa");
+    const total = activas.reduce((t, s) => t + ((META[s.id] && (META[s.id].active ?? META[s.id].total)) || 0), 0);
+    return `${C.icono(F.icono, 44)}<span class="p-txt"><b>${F.titulo}</b><small>${F.sub}</small></span>
+      <span class="p-n">${total ? `${fmt.format(total)} avisos` : `${activas.length} ${activas.length === 1 ? "sección" : "secciones"}`}</span>`;
+  }
+  function pintar(fam, foco = false) {
+    tabs.forEach((t) => {
+      const on = t.dataset.fam === fam;
+      t.setAttribute("aria-selected", on); t.tabIndex = on ? 0 : -1;
+      t.innerHTML = puerta(t.dataset.fam);
+      if (on && foco) t.focus();
+    });
+    panel.setAttribute("aria-labelledby", `tab-${fam}`);
+    const F = C.FAMILIAS[fam];
+    panel.innerHTML = F.grupos.map((g) => {
+      const secs = C.SECCIONES.filter((s) => s.familia === fam && s.grupo === g)
+        .sort((a, b) => (a.estado === "activa" ? 0 : 1) - (b.estado === "activa" ? 0 : 1));
+      return `<div class="grupo"><h2>${esc(g)}</h2><ul class="tiles">${secs.map(tile).join("")}</ul></div>`;
+    }).join("");
+    C.store.set("familia", fam);
+    history.replaceState(null, "", "#" + fam);
+  }
+  let actual = (location.hash.slice(1) in C.FAMILIAS && location.hash.slice(1)) || C.store.get("familia") || "viviendas";
+  if (!(actual in C.FAMILIAS)) actual = "viviendas";
+  tabs.forEach((t) => t.addEventListener("click", () => { actual = t.dataset.fam; pintar(actual); }));
+  document.querySelector(".puertas").addEventListener("keydown", (e) => {
+    if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) return;
+    e.preventDefault();
+    actual = actual === "viviendas" ? "vehiculos" : "viviendas";
+    pintar(actual, true);
+  });
+  pintar(actual);
 
   // Conteo y fecha de cada sección activa (meta.json pesa poco)
-  for (const s of C.SECCIONES.filter((x) => x.estado === "activa" && x.meta)) {
-    const box = tiles.querySelector(`[data-id="${s.id}"] [data-estado]`);
-    try {
-      const m = (await C.cargar(s.meta, { intentos: 2 })).data;
-      const n = m.active ?? m.total;
-      box.innerHTML = `<b>${fmt.format(n)}</b> ${n === 1 ? s.unidad[0] : s.unidad[1]} · ${C.fecha(m.updated_at.slice(0, 10))}<span class="ir">Buscar</span>`;
-    } catch { box.innerHTML = `<span>Ver avisos</span><span class="ir">Buscar</span>`; }
-  }
+  await Promise.all(C.SECCIONES.filter((x) => x.estado === "activa" && x.meta).map(async (s) => {
+    try { META[s.id] = (await C.cargar(s.meta, { intentos: 2 })).data; } catch { META[s.id] = null; }
+  }));
+  pintar(actual);
 
   // Seguir donde quedaste
   const ultima = C.SECCIONES.find((s) => s.id === C.store.get("ultima-seccion") && s.estado === "activa");

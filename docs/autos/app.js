@@ -348,6 +348,7 @@ function apply() {
   render();
   saveHash();
   afterApply();
+  Comun.verResultados();
 }
 
 function sortList(arr, f) {

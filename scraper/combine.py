@@ -19,7 +19,8 @@ import json
 import logging
 from pathlib import Path
 
-from .run import LAST_RUN, META, _read_json, load_previous, write_all
+from . import run
+from .run import _read_json
 
 log = logging.getLogger("scraper")
 
@@ -40,19 +41,21 @@ def main(argv=None):
     ap.add_argument("remote_state", type=Path)
     ap.add_argument("remote_meta", type=Path)
     ap.add_argument("--mine", nargs="*", help="portales leídos en esta corrida (por defecto, los que salieron bien)")
+    ap.add_argument("--seccion", choices=list(run.SECCIONES), default="arriendos")
     args = ap.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    run.configurar(args.seccion)
 
-    mine = args.mine if args.mine else _read_json(LAST_RUN, {}).get("sources_ok", [])
+    mine = args.mine if args.mine else _read_json(run.LAST_RUN, {}).get("sources_ok", [])
     if not mine:
         log.warning("Esta corrida no leyó ningún portal: se dejan los datos de GitHub tal cual")
     args.mine = mine
     remote_rows = _read_json(args.remote_state, [])
     remote_meta = _read_json(args.remote_meta, {})
-    rows, meta = combine(load_previous(), _read_json(META, {}), remote_rows, remote_meta, set(args.mine))
+    rows, meta = combine(run.load_previous(), _read_json(run.META, {}), remote_rows, remote_meta, set(args.mine))
     log.info("Combinado: %s avisos de %s + %s de GitHub", sum(1 for d in rows if d["source"] in args.mine),
              ", ".join(args.mine), sum(1 for d in rows if d["source"] not in args.mine))
-    write_all(rows, meta)
+    run.write_all(rows, meta)
 
 
 if __name__ == "__main__":

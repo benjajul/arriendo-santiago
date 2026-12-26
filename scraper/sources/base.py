@@ -117,6 +117,8 @@ class Source:
     max_pages: int = 40            # páginas de resultados por búsqueda
     max_details: int = 1500        # fichas completas por corrida
     detail_budget_s: float = 75 * 60  # tiempo máximo en fichas por corrida (run.py --detail-minutes lo cambia)
+    listing_budget_s: Optional[float] = None  # tiempo máximo leyendo listados (None = sin límite)
+    listings_complete: bool = True   # False si el tiempo máximo cortó los listados
     detail_link_re: Optional[re.Pattern] = None
 
     def __init__(self, client: PoliteClient, known: Optional[set[str]] = None):
@@ -310,10 +312,19 @@ class Source:
     def run(self) -> list[Listing]:
         found: dict[str, Listing] = {}
         page_no = 0
+        t_list = time.monotonic()
         for stream in self.search_streams():
+            if self.listing_budget_s and time.monotonic() - t_list > self.listing_budget_s:
+                self.listings_complete = False
+                log.info("[%s] tiempo máximo de listados (%s min): el resto queda para la próxima corrida",
+                         self.name, int(self.listing_budget_s / 60))
+                break
             self.searches_done += 1
             for i, url in enumerate(stream):
                 if i >= self.max_pages:
+                    break
+                if self.listing_budget_s and time.monotonic() - t_list > self.listing_budget_s:
+                    self.listings_complete = False
                     break
                 r = self.client.get(url)
                 if r is None:

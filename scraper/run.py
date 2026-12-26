@@ -6,8 +6,12 @@ Dos archivos:
 - docs/data/listings.json  solo lo que muestra la página (avisos activos, campos mínimos).
 - docs/data/meta.json      fecha, UF y resumen por portal.
 
+Secciones: arriendos (por defecto) y venta (casas y departamentos en venta, RM y V Región).
+Cada una tiene su estado, sus datos publicados y su carpeta en el histórico.
+
 Uso:
     python -m scraper.run                       # todas las fuentes
+    python -m scraper.run --seccion venta       # venta de viviendas
     python -m scraper.run --sources yapo --max-pages 2 --max-details 20   # prueba rápida
 """
 from __future__ import annotations
@@ -18,10 +22,11 @@ import logging
 from datetime import date, datetime, timezone
 from pathlib import Path
 
-from . import metro
+from . import metro, normalize
 from .http import PoliteClient
-from .normalize import _UF_CACHE, uf_value
+from .normalize import _UF_CACHE, REGION_DE_COMUNA, uf_value
 from .sources import SOURCES
+from .sources.venta import VENTA_SOURCES
 
 log = logging.getLogger("scraper")
 ROOT = Path(__file__).resolve().parent.parent
@@ -31,6 +36,29 @@ META = DATA_DIR / "meta.json"
 STATE = ROOT / "data" / "estado.json"
 LAST_RUN = ROOT / "data" / "ultima_corrida.json"  # qué portales se leyeron bien en esta corrida (no se sube)
 KEEP_INACTIVE_DAYS = 30
+
+SECCIONES = {
+    "arriendos": {"data": ROOT / "docs" / "data", "state": ROOT / "data" / "estado.json",
+                  "last_run": ROOT / "data" / "ultima_corrida.json", "sources": SOURCES, "regiones": {"RM"}},
+    "venta": {"data": ROOT / "docs" / "venta" / "data", "state": ROOT / "data" / "venta_estado.json",
+              "last_run": ROOT / "data" / "venta_ultima_corrida.json", "sources": VENTA_SOURCES, "regiones": {"RM", "V"}},
+}
+SECCION = "arriendos"
+ACTIVE_SOURCES = SOURCES
+
+
+def configurar(nombre: str) -> None:
+    """Apunta rutas, portales y reglas a la sección pedida (arriendos o venta)."""
+    global SECCION, DATA_DIR, LISTINGS, META, STATE, LAST_RUN, ACTIVE_SOURCES
+    cfg = SECCIONES[nombre]
+    SECCION, ACTIVE_SOURCES = nombre, cfg["sources"]
+    DATA_DIR, STATE, LAST_RUN = cfg["data"], cfg["state"], cfg["last_run"]
+    LISTINGS, META = DATA_DIR / "listings.json", DATA_DIR / "meta.json"
+    normalize.REGIONES = set(cfg["regiones"])
+    if nombre == "venta":  # en venta importan el tipo (casa o depto) y el terreno de las casas
+        NOT_STORED.difference_update({"property_type", "area_total_m2"})
+    else:
+        NOT_STORED.update({"property_type", "area_total_m2"})
 
 # No se guardan: la descripción completa solo sirve para detectar terraza, calefacción, etc.
 # al leer la ficha, y sigue disponible en el aviso original.
@@ -151,10 +179,24 @@ def fix_price(d: dict) -> None:
         d["price"] = d["price_clp"] = None
 
 
+def fix_price_venta(d: dict) -> None:
+    """Precios de venta: "$ 4.500" es UF 4.500; fuera de UF 300 a 200.000 (o $5 millones a
+    $30.000 millones) es un error del aviso (arriendo publicado como venta, precio por m²...)."""
+    p, cur = d.get("price"), d.get("currency") or "CLP"
+    if not p:
+        return
+    if cur == "CLP" and 300 <= p <= 200_000:
+        d["currency"] = "UF"
+    elif cur == "CLP" and not (5_000_000 <= p <= 30_000_000_000):
+        d["price"] = d["price_clp"] = None
+    elif cur == "UF" and not (300 <= p <= 200_000):
+        d["price"] = d["price_clp"] = None
+
+
 def reprice_uf(items: list[dict], uf: float) -> None:
     """Corrige precios y pasa los avisos en UF a pesos con la UF del día."""
     for d in items:
-        fix_price(d)
+        (fix_price_venta if SECCION == "venta" else fix_price)(d)
         if d.get("price") and d.get("currency") == "UF":
             d["price_clp"] = int(round(d["price"] * uf))
         elif d.get("price") and d.get("currency", "CLP") == "CLP":
@@ -197,7 +239,7 @@ def write_all(state: list[dict], meta: dict) -> None:
     META.write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
     log.info("Escrito %s (%s avisos activos, %.1f MB)", LISTINGS, len(page), LISTINGS.stat().st_size / 1e6)
     from .historico import registrar_seguro
-    registrar_seguro("arriendos", state, meta)
+    registrar_seguro(SECCION, state, meta)
 
 
 def current_uf(previous_meta: dict) -> float:
@@ -210,15 +252,19 @@ def current_uf(previous_meta: dict) -> float:
 # ------------------------------------------------------------------ principal
 def main(argv=None):
     ap = argparse.ArgumentParser()
-    ap.add_argument("--sources", nargs="*", default=list(SOURCES))
+    ap.add_argument("--seccion", choices=list(SECCIONES), default="arriendos")
+    ap.add_argument("--sources", nargs="*")
     ap.add_argument("--max-pages", type=int)
     ap.add_argument("--max-details", type=int)
     ap.add_argument("--detail-minutes", type=float, help="minutos máximos leyendo fichas por portal (en tu computador puede ser más)")
+    ap.add_argument("--listing-minutes", type=float, help="minutos máximos leyendo listados por portal (venta: cada semana empieza por otra búsqueda)")
     ap.add_argument("--delay", type=float, default=2.0, help="segundos mínimos entre requests (o el Crawl-delay del sitio si es mayor)")
     ap.add_argument("--rehacer", action="store_true", help="solo rehace los datos publicados desde el estado guardado (sin leer portales)")
     args = ap.parse_args(argv)
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    configurar(args.seccion)
+    args.sources = args.sources or list(ACTIVE_SOURCES)
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     if args.rehacer:
         write_all(list(load_previous().values()), _read_json(META, {}))
@@ -230,13 +276,15 @@ def main(argv=None):
     previous_meta = _read_json(META, {})
     fresh, report, ok_sources = [], {}, set()
     for name in args.sources:
-        cls = SOURCES[name]
+        cls = ACTIVE_SOURCES[name]
         known = {k for k, v in previous.items() if v["source"] == name and v.get("detail_fetched")}
         src = cls(client, known=known)
         if args.max_pages:
             src.max_pages = args.max_pages
         if args.max_details is not None:
             src.max_details = args.max_details
+        if args.listing_minutes:
+            src.listing_budget_s = args.listing_minutes * 60
         if args.detail_minutes:
             src.detail_budget_s = args.detail_minutes * 60
             src.max_details = max(src.max_details, int(args.detail_minutes * 20))
@@ -252,12 +300,12 @@ def main(argv=None):
         prev_active = sum(1 for v in previous.values() if v["source"] == name and v.get("active", True))
         ok = len(items) > 0
         # solo se dan de baja avisos si la fuente respondió completa (no si la cortaron a mitad)
-        if ok and len(items) >= 0.6 * prev_active:
+        if ok and src.listings_complete and len(items) >= 0.6 * prev_active:
             ok_sources.add(name)
         if not ok:
             log.warning("[%s] el portal no entregó avisos: probablemente bloquea esta conexión "
                         "(pasa con los servidores de GitHub; corre actualizar_datos.bat en tu computador)", name)
-        report[name] = {"ok": ok, "label": src.label, "listings": len(items),
+        report[name] = {"ok": ok, "label": src.label, "listings": len(items), "complete": src.listings_complete,
                         "with_detail": sum(1 for it in items if it.detail_fetched or it.key in known),
                         "date": today, **{k: client.stats[k] - before[k] for k in client.stats}}
         log.info("[%s] %s avisos", name, len(items))
@@ -265,7 +313,10 @@ def main(argv=None):
 
     merged = merge(previous, fresh, ok_sources, today)
     metro_data = metro.load(refresh=True)
-    metro.annotate(merged, metro_data)
+    for d in merged:
+        if d.get("comuna") and SECCION != "arriendos":
+            d["region"] = REGION_DE_COMUNA.get(d["comuna"])
+    metro.annotate([d for d in merged if d.get("region", "RM") == "RM"], metro_data)
     merged = [compact(d) for d in merged]
     uf = current_uf(previous_meta)
     reprice_uf(merged, uf)

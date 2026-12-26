@@ -413,6 +413,8 @@ body[data-view="split"] .map { height: calc(100vh - var(--topbar) - 24px); heigh
 }
 
 /* ------------------------------------------------ menú de secciones con acceso a Inicio */
-.sections a.home { padding: 0 9px; }
+.sections a.home { padding: 0 12px; gap: 6px; display: inline-flex; align-items: center; }
 .sections a.home svg { width: 17px; height: 17px; }
 @media (max-width: 400px) { .sections a { padding: 0 10px; } }
+.app-error { margin: 12px 0; border-left-color: var(--danger, #c92a2a); }
+@media (max-width: 767px) { .sections a.home span { display: none; } }

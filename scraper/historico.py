@@ -66,6 +66,19 @@ DATASETS = {
         "obs": ["fecha", "key", "source", "comuna", "bedrooms", "price", "currency", "price_clp",
                 "common_expenses_clp"],
     },
+    "venta": {
+        "state": ROOT / "data" / "venta_estado.json",
+        "meta": ROOT / "docs" / "venta" / "data" / "meta.json",
+        "avisos": [
+            "key", "source", "url", "title", "property_type", "region", "comuna", "address", "lat", "lon",
+            "bedrooms", "bathrooms", "area_useful_m2", "area_total_m2", "floor", "parking", "storage",
+            "terrace", "heating", "kitchen_type", "orientation", "elevator", "pool", "gym", "concierge",
+            "bbq", "direct_owner", "publisher", "project_units", "metro_station", "metro_dist_m",
+            "fingerprint", "first_seen", "last_seen",
+        ],
+        "obs": ["fecha", "key", "source", "comuna", "property_type", "bedrooms", "price", "currency",
+                "price_clp", "common_expenses_clp"],
+    },
     "autos": {
         "state": ROOT / "data" / "autos_estado.json",
         "meta": ROOT / "docs" / "autos" / "data" / "meta.json",
@@ -92,6 +105,9 @@ def _dorm(a):
 NUCLEO = {
     "arriendos": {"region": lambda a: "Metropolitana", "comuna": "comuna", "tipo": _dorm,
                   "superficie_m2": "area_useful_m2", "segmento": _dorm},
+    "venta": {"region": lambda a: {"RM": "Metropolitana", "V": "Valparaíso"}.get(a.get("region", ""), ""),
+              "comuna": "comuna", "tipo": "property_type", "superficie_m2": "area_useful_m2",
+              "segmento": lambda a: " ".join(x for x in (a.get("property_type", ""), _dorm(a)) if x)},
     "autos": {"region": "region", "comuna": "city", "tipo": "body", "superficie_m2": None,
               "segmento": lambda a: " ".join(x for x in (a.get("brand", ""), a.get("model", "")) if x)},
 }
@@ -101,7 +117,8 @@ NUCLEO = {
 # Columnas que no cuentan como "cambio de características" (cambian en cada corrida)
 NO_VERSIONAR = {"key", "first_seen", "last_seen", "metro_dist_m", "metro_station", "fingerprint"}
 VERSION_FIELDS = ["fecha", "key", "campo", "antes", "despues"]
-RUN_FIELDS = ["fecha", "portal", "ok", "avisos", "con_ficha", "pedidos", "errores", "bloqueos", "uf"]
+RUN_FIELDS = ["fecha", "portal", "ok", "avisos", "con_ficha", "pedidos", "errores", "bloqueos", "uf",
+              "lectura_completa"]   # 0 = el tiempo máximo cortó los listados (no sirve para dar bajas)
 
 
 # ------------------------------------------------------------------ CSV
@@ -221,6 +238,7 @@ def registrar(name: str, state: list[dict] | None = None, meta: dict | None = No
             "avisos": cell(s.get("listings")), "con_ficha": cell(s.get("with_detail")),
             "pedidos": cell(s.get("requests")), "errores": cell(s.get("errors")),
             "bloqueos": cell(s.get("blocked")), "uf": cell(meta.get("uf")),
+            "lectura_completa": cell(s.get("complete")) if "complete" in s else "",
         }
     write_csv(rpath, RUN_FIELDS, sorted(runs.values(), key=lambda r: (r["fecha"], r["portal"])))
     log.info("Histórico %s: %s avisos en total, observaciones de %s", name, len(avisos), ", ".join(fechas))
@@ -302,7 +320,7 @@ def marcar_completas(runs: list[dict], umbral: float = 0.7) -> None:
             por_portal[r["portal"]].append(_num(r["avisos"]))
     for r in runs:
         n, ref = _num(r.get("avisos")), por_portal.get(r["portal"])
-        r["completa"] = "1" if r["portal"] not in MUESTREO and r.get("ok") == "1" and n and ref and n >= umbral * statistics.median(ref) else "0"
+        r["completa"] = "1" if r["portal"] not in MUESTREO and r.get("lectura_completa") != "0" and r.get("ok") == "1" and n and ref and n >= umbral * statistics.median(ref) else "0"
 
 
 SERIE_FIELDS = ["vertical", "semana", "nivel", "region", "comuna", "tipo", "portales", "avisos",

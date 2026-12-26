@@ -12,3 +12,5 @@ aplicar_historico.bat
 apagar_al_terminar.bat
 apagado.log
 aplicar_informe.bat
+data/venta_ultima_corrida.json
+aplicar_venta.bat

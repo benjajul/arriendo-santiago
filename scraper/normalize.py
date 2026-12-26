@@ -24,24 +24,48 @@ COMUNAS_RM = [
     "María Pinto", "San Pedro", "Talagante", "El Monte", "Isla de Maipo",
     "Padre Hurtado", "Peñaflor",
 ]
+# Región de Valparaíso (38). Solo se reconocen cuando la sección lo pide (venta, arriendos V Región):
+# en los arriendos de Santiago, "Av. Viña del Mar, Las Condes" debe seguir siendo Las Condes.
+COMUNAS_V = [
+    "Valparaíso", "Viña del Mar", "Concón", "Quintero", "Puchuncaví", "Casablanca", "Juan Fernández",
+    "Quilpué", "Villa Alemana", "Limache", "Olmué", "Quillota", "La Calera", "Hijuelas", "La Cruz",
+    "Nogales", "San Antonio", "Cartagena", "El Tabo", "El Quisco", "Algarrobo", "Santo Domingo",
+    "Los Andes", "Calle Larga", "Rinconada", "San Esteban", "San Felipe", "Llay-Llay", "Catemu",
+    "Panquehue", "Putaendo", "Santa María", "La Ligua", "Cabildo", "Papudo", "Zapallar", "Petorca",
+    "Isla de Pascua",
+]
+REGION_DE_COMUNA = {**{c: "RM" for c in COMUNAS_RM}, **{c: "V" for c in COMUNAS_V}}
+REGIONES = {"RM"}   # regiones que reconoce comuna_from_text (run.py la amplía según la sección)
 _COMUNA_NORM = {norm(c): c for c in COMUNAS_RM}
+_COMUNA_NORM_V = {norm(c): c for c in COMUNAS_V}
 _ALIAS = {
     "stgo": "Santiago", "santiago centro": "Santiago", "stgo centro": "Santiago",
     "nunoa": "Ñuñoa", "penalolen": "Peñalolén", "pac": "Pedro Aguirre Cerda",
     "estacion central": "Estación Central", "til til": "Tiltil", "chicureo": "Colina",
     "la dehesa": "Lo Barnechea",
 }
+_ALIAS_V = {
+    "vina": "Viña del Mar", "renaca": "Viña del Mar", "con con": "Concón", "calera": "La Calera",
+    "llayllay": "Llay-Llay", "llay llay": "Llay-Llay", "pascua": "Isla de Pascua", "rapa nui": "Isla de Pascua",
+    "maitencillo": "Puchuncaví", "las cruces": "El Tabo", "isla negra": "El Quisco", "rocas de santo domingo": "Santo Domingo",
+}
 
 
 def comuna_from_text(text: str) -> Optional[str]:
     """Busca una comuna de la RM dentro de un texto (la más larga primero)."""
-    t = norm(text)
-    for alias, c in _ALIAS.items():
-        if re.search(rf"\b{re.escape(alias)}\b", t):
+    t = norm(text).replace("-", " ")
+    names, alias = dict(_COMUNA_NORM), dict(_ALIAS)
+    if "V" in REGIONES:
+        names.update({k.replace("-", " "): v for k, v in _COMUNA_NORM_V.items()})
+        alias.update(_ALIAS_V)
+    if "RM" not in REGIONES:
+        names = {k: v for k, v in names.items() if REGION_DE_COMUNA[v] != "RM"}
+    for a, c in alias.items():
+        if REGION_DE_COMUNA[c] in REGIONES and re.search(rf"\b{re.escape(a)}\b", t):
             return c
-    for key in sorted(_COMUNA_NORM, key=len, reverse=True):
+    for key in sorted(names, key=len, reverse=True):
         if re.search(rf"\b{re.escape(key)}\b", t):
-            return _COMUNA_NORM[key]
+            return names[key]
     return None
 
 

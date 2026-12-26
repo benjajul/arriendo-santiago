@@ -1,4 +1,6 @@
-# 🏠 Arriendo Santiago · 🚗 Autos
+# Radar Queltehue
+
+Arriendos, venta de viviendas y autos de varios portales en un solo buscador (antes "Arriendo Santiago"). El logo está en `docs/logo-1024.png`.
 
 Página: **https://benjajul.github.io/arriendo-santiago/**, una pantalla inicial para
 elegir sección: **Arriendos Santiago** (`/arriendos/`), **Autos** (`/autos/`) y, en
@@ -465,7 +467,7 @@ pasar a `"activa"` aparece en el inicio con su conteo y en el menú de todas las
 | Etapa | Sección | Alcance | Portales candidatos (se revisa robots.txt y términos de cada uno antes de leerlo) |
 |---|---|---|---|
 | 1 ✅ | Inicio + estructura + base histórica v2 | | |
-| 2 | Venta de viviendas | casas y departamentos, RM y V Región; precio en UF y pesos, UF/m² | Portal Inmobiliario (`/venta/`), Yapo, Chilepropiedades |
+| 2 ✅ | Venta de viviendas | casas y departamentos, RM y V Región; precio en UF y pesos, UF/m² | Portal Inmobiliario (`/venta/`), Yapo, Chilepropiedades |
 | 3 | Arriendos V Región | piezas, departamentos y casas: Valparaíso, Viña, Concón, Quilpué, Villa Alemana | mismos portales, región de Valparaíso |
 | 4 | Terrenos | sitios, parcelas y lotes, RM y V Región; precio por m² y por hectárea | Portal Inmobiliario (`/venta/terreno/`), Yapo, Chilepropiedades |
 | 5 | Vacaciones | cabañas, casas y departamentos por temporada, litoral central (Concón a Pichilemu) | avisos de "arriendo de temporada" de los mismos portales |
@@ -474,3 +476,30 @@ pasar a `"activa"` aparece en el inicio con su conteo y en el menú de todas las
 Airbnb y Booking quedan fuera: sus términos prohíben leer los avisos con programas.
 Cada sección nueva reutiliza el motor de arriendos (`scraper/sources/`), la misma
 página con sus filtros propios y el histórico común.
+
+---
+
+## 8. Venta de viviendas (`/venta/`, desde el 26-dic-2026)
+
+Casas y departamentos en venta en la Región Metropolitana y la V Región, con precio en UF
+(y su equivalente en pesos), UF por m² útil, tipo, región, comuna, metro (solo RM) y el resto
+de los filtros de arriendos.
+
+- **Portales** (`scraper/sources/venta.py`), mismas tarjetas que en arriendo, revisadas el 26-dic-2026:
+  - Yapo: `/bienes-raices-venta-de-propiedades-apartamentos|casas/<region-metropolitana|valparaiso>`
+    (≈43.000 avisos). Se lee desde tu computador.
+  - Portal Inmobiliario: `/venta/<departamento|casa>/<comuna>-<metropolitana|valparaiso>`. Desde tu computador;
+    su robots.txt se revisa en cada corrida.
+  - Chilepropiedades: `/propiedades/venta/<departamento|casa>/<region-metropolitana-de-santiago-rm|region-de-valparaiso-v>`
+    (≈31.800 avisos, Crawl-delay 2). Desde GitHub, los lunes.
+- **Tiempo máximo y rotación.** Son más de 70.000 avisos, así que cada portal tiene un tiempo máximo
+  para los listados (`--listing-minutes`) y cada semana empieza por una búsqueda distinta. Un aviso que
+  no aparece en una lectura incompleta no se da de baja: se retira a los 30 días sin verse. El histórico
+  marca esas corridas (`lectura_completa = 0`) y no cuenta bajas con ellas.
+- **Precios.** "$ 4.500" se toma como UF 4.500; fuera de UF 300 a 200.000 (o $5 millones a $30.000 millones)
+  el aviso queda sin precio.
+- **Comunas de la V Región.** Solo se reconocen en las secciones que las piden (en arriendos de Santiago,
+  "Av. Viña del Mar, Las Condes" sigue siendo Las Condes).
+- **Página.** `docs/venta/index.html` usa el mismo `arriendos/app.js` con `window.SECCION = { venta: true, … }`:
+  presupuesto en UF, filtros de tipo y región, "más bajo para su comuna" por comuna, tipo y dormitorios.
+- **Correr:** `python -m scraper.run --seccion venta` (o `--sources yapo --max-pages 2` para probar).

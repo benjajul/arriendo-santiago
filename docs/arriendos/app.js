@@ -5,6 +5,10 @@
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const fmt = new Intl.NumberFormat("es-CL");
+// La misma página sirve para varias secciones (arriendos, venta…): cada index.html define window.SECCION
+const CFG = Object.assign({ id: "arriendos", data: "../data/", venta: false, unidad: ["departamento", "departamentos"] }, window.SECCION || {});
+const VENTA = !!CFG.venta;
+let UF = 0;   // UF del día de la actualización (meta.json)
 const PAGE = 48;
 const DEFAULT_METRO_RADIUS = 1000;  // radio si se eligen líneas/estaciones sin distancia
 const WALK_M_PER_MIN = 80 / 1.3;    // 80 m/min a pie, +30 % porque las calles no son línea recta
@@ -43,9 +47,9 @@ const COMPARE = new Map();        // url -> aviso (hasta 3)
 const MARKERS = new Map();        // url -> marcador del mapa (para resaltar desde la lista)
 const WIDE = () => window.matchMedia("(min-width: 1200px)").matches;
 // Personal (solo en este navegador): guardados, búsquedas y "nuevos desde tu última visita"
-const FAV = Comun.Guardados("arriendos");
-const BUSQ = Comun.Busquedas("arriendos");
-const PREV_VISIT = Comun.ultimaVisita("arriendos");
+const FAV = Comun.Guardados(CFG.id);
+const BUSQ = Comun.Busquedas(CFG.id);
+const PREV_VISIT = Comun.ultimaVisita(CFG.id);
 const FLAGS = { favs: false, nuevos: false, zona: false };   // filtros que no están en el panel (chips y navegación)
 const SEARCH_SEEN = new Map();
 let RESPALDO = "";   // aviso si se muestra la copia guardada   // hash de búsqueda guardada -> fecha de su visita anterior (una vez por sesión)
@@ -56,6 +60,10 @@ const ZONE_MIN = 20;             // avisos de la misma comuna y dormitorios para
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const norm = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 const money = (n) => "$" + fmt.format(Math.round(n));
+const ufTxt = (clp) => "UF " + fmt.format(Math.round(clp / UF));
+const pmoney = (clp) => (VENTA && UF ? ufTxt(clp) : money(clp));           // precio en la unidad de la sección
+const priceTxt = (d) => (VENTA && d.currency === "UF" && d.price ? "UF " + fmt.format(Math.round(d.price)) : pmoney(d.price_clp));
+const unit = (n) => (n === 1 ? `1 ${CFG.unidad[0]}` : `${fmt.format(n)} ${CFG.unidad[1]}`);
 const srcName = (s) => SOURCE_NAMES[s] || s;
 const digits = (v) => { const d = String(v || "").replace(/\D/g, ""); return d === "" ? null : Number(d); };
 const debounce = (fn, ms) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
@@ -76,11 +84,12 @@ async function init() {
   $("#list").innerHTML = Array.from({ length: 6 }, () => '<div class="skeleton" aria-hidden="true"></div>').join("");
   try {
     const [res, meta, metro] = await Promise.all([
-      Comun.cargar("../data/listings.json", { onIntento: (n, t) => { $("#count").textContent = `Reintentando la carga (${n} de ${t})…`; } }),
-      Comun.cargar("../data/meta.json", { intentos: 2 }).then((r) => r.data).catch(() => null),
+      Comun.cargar(CFG.data + "listings.json", { onIntento: (n, t) => { $("#count").textContent = `Reintentando la carga (${n} de ${t})…`; } }),
+      Comun.cargar(CFG.data + "meta.json", { intentos: 2 }).then((r) => r.data).catch(() => null),
       Comun.cargar("../data/metro.json", { intentos: 2 }).then((r) => r.data).catch(() => METRO),
     ]);
     METRO = metro;
+    UF = (meta && meta.uf) || 0;
     ALL = res.data.filter((d) => d.active !== false && d.price_clp);
     FIRST_DAY = ALL.reduce((m, d) => (d.first_seen && d.first_seen < m ? d.first_seen : m), "9999");
     showMeta(meta);
@@ -120,7 +129,8 @@ function loadFailed() {
 // Mediana de arriendo por comuna y dormitorios: base del orden "más bajo para su comuna"
 function precomputeZones() {
   const g = {};
-  for (const d of ALL) if (d.comuna && d.bedrooms != null && !d.project_units) (g[`${d.comuna}|${d.bedrooms}`] ||= []).push(d.price_clp);
+  const zk = (d) => `${d.comuna}|${VENTA ? d.property_type : ""}|${d.bedrooms}`;
+  for (const d of ALL) if (d.comuna && d.bedrooms != null && !d.project_units) (g[zk(d)] ||= []).push(d.price_clp);
   const med = {};
   for (const [k, v] of Object.entries(g)) {
     if (v.length < ZONE_MIN) continue;
@@ -128,12 +138,12 @@ function precomputeZones() {
     med[k] = [v[Math.floor(v.length / 2)], v.length];
   }
   for (const d of ALL) {
-    const m = med[`${d.comuna}|${d.bedrooms}`];
+    const m = med[zk(d)];
     if (m && !d.project_units) { d._zmed = m[0]; d._zn = m[1]; d._zr = d.price_clp / m[0] - 1;
       if (d._zr < -0.6) d._zr = null; }   // más de 60 % bajo: casi siempre error del aviso (estacionamiento, bodega, precio diario)
   }
 }
-const zoneLabel = (d) => `${d.bedrooms === 0 ? "estudios" : `${d.bedrooms}D`} en ${d.comuna}`;
+const zoneLabel = (d) => `${VENTA && d.property_type ? d.property_type + "s " : ""}${d.bedrooms === 0 ? "estudios" : `${d.bedrooms}D`} en ${d.comuna}`;
 
 function showMeta(meta) {
   if (!meta) return;
@@ -153,7 +163,7 @@ function precomputeMetro() {
     if (d.lat != null && d.lon != null && OPER.length) {
       let best = -1, bestD = Infinity;
       for (const i of OPER) { const v = haversine(d.lat, d.lon, st[i].lat, st[i].lon); if (v < bestD) { bestD = v; best = i; } }
-      d._near = { station: st[best], dist: bestD };
+      if (bestD <= 5000) d._near = { station: st[best], dist: bestD };   // fuera de Santiago no hay metro cerca
     } else if (d.metro_station) {
       const s = st.find((x) => x.name === d.metro_station);
       if (s) d._near = { station: s, dist: null };
@@ -314,12 +324,15 @@ function openFilters(open) {
 }
 
 // ------------------------------------------------------------------ leer filtros
+const toClp = (v) => (v == null ? null : VENTA && UF ? v * UF : v);
 function readFilters() {
   const num = (id) => { const v = $(id).value; return v === "" ? null : Number(v); };
   return {
     q: norm($("#f-q").value.trim()),
-    pmin: digits($("#f-pmin").value), pmax: digits($("#f-pmax").value),
-    gc: $("#f-gc").checked, gcmax: digits($("#f-gcmax").value), orient: $("#f-orient").value,
+    // en venta el presupuesto se escribe en UF y se compara en pesos
+    pmin: toClp(digits($("#f-pmin").value)), pmax: toClp(digits($("#f-pmax").value)),
+    tipo: $("#f-tipo")?.value || "", region: $("#f-region")?.value || "",
+    gc: !!$("#f-gc")?.checked, gcmax: digits($("#f-gcmax").value), orient: $("#f-orient").value,
     bed: num("#f-bed"), bath: num("#f-bath"), m2: num("#f-m2"), floor: num("#f-floor"),
     metroDist: num("#f-metro-dist"),
     bools: $$("[data-bool]").filter((c) => c.checked).map((c) => c.dataset.bool),
@@ -360,6 +373,8 @@ function apply() {
     if (FLAGS.nuevos && !(SINCE && d.first_seen > SINCE)) return false;
     if (FLAGS.zona && !(d._zr <= -0.05)) return false;
     if (sel.comunas.size && !sel.comunas.has(d.comuna)) return false;
+    if (f.tipo && d.property_type !== f.tipo) return false;
+    if (f.region && d.region !== f.region) return false;
     if (MAPF.ref) {  // cerca de mi punto: solo avisos con ubicación
       if (d.lat == null) return false;
       const r = haversine(d.lat, d.lon, MAPF.ref.lat, MAPF.ref.lon);
@@ -428,6 +443,7 @@ function apply() {
   saveHash();
   render();
   afterApply();
+  Comun.verResultados();
 }
 
 // ------------------------------------------------------------------ chips de filtros activos
@@ -436,7 +452,9 @@ function renderActiveChips(f, radius, picked) {
   const add = (label, key, v = "") => chips.push(`<span class="chip">${esc(label)}<button type="button" data-clear="${key}" data-v="${esc(v)}" aria-label="Quitar ${esc(label)}">×</button></span>`);
   if (f.q) add(`"${$("#f-q").value.trim()}"`, "q");
   sel.comunas.forEach((c) => add(c, "comuna", c));
-  if (f.pmin != null || f.pmax != null) add(`${f.pmin != null ? "desde " + money(f.pmin) : ""}${f.pmin != null && f.pmax != null ? " " : ""}${f.pmax != null ? "hasta " + money(f.pmax) : ""}`, "price");
+  if (f.pmin != null || f.pmax != null) add(`${f.pmin != null ? "desde " + pmoney(f.pmin) : ""}${f.pmin != null && f.pmax != null ? " " : ""}${f.pmax != null ? "hasta " + pmoney(f.pmax) : ""}`, "price");
+  if (f.tipo) add(f.tipo === "casa" ? "Casas" : "Departamentos", "tipo");
+  if (f.region) add(f.region === "V" ? "V Región" : "Región Metropolitana", "region");
   if (f.bed != null) add(f.bed === 0 ? "Estudio o más" : `${f.bed}+ dormitorios`, "bed");
   if (f.bath != null) add(`${f.bath}+ baños`, "bath");
   if (f.m2 != null) add(`${f.m2}+ m²`, "m2");
@@ -478,6 +496,8 @@ function clearOne(key, v) {
     case "q": set("#f-q"); break;
     case "comuna": sel.comunas.delete(v); break;
     case "price": set("#f-pmin"); set("#f-pmax"); break;
+    case "tipo": set("#f-tipo"); break;
+    case "region": set("#f-region"); break;
     case "bed": set("#f-bed"); break;
     case "bath": set("#f-bath"); break;
     case "m2": set("#f-m2"); break;
@@ -578,14 +598,19 @@ function card(d) {
   const f = CUR, gcv = d.common_expenses_clp, fresh = isNew(d);
   const img = d.images && d.images[0]
     ? `<img loading="lazy" decoding="async" src="${esc(d.images[0])}" alt="" width="400" height="250" referrerpolicy="no-referrer" onerror="this.remove()">` : "";
-  const uf = d.currency === "UF" ? `<span class="uf">UF ${fmt.format(d.price)}</span>` : "";
+  const uf = VENTA ? `<span class="uf">${d.currency === "UF" ? "≈ " : ""}${money(d.price_clp)}</span>`
+    : d.currency === "UF" ? `<span class="uf">UF ${fmt.format(d.price)}</span>` : "";
   const shownPrice = total(d, f);
-  const costs = gcv
+  const ppm = d.area_useful_m2 ? d.price_clp / d.area_useful_m2 : null;
+  const costs = VENTA
+    ? [ppm && UF ? `UF ${fmt.format(Math.round(ppm / UF))} por m² útil` : null,
+       gcv ? `gastos comunes ${money(gcv)}` : null].filter(Boolean).join(" · ") || `Superficie y gastos comunes: ${NI.toLowerCase()}`
+    : gcv
     ? (f.gc ? `Arriendo ${money(d.price_clp)} + gastos comunes ${money(gcv)}`
             : `+ ${money(gcv)} gastos comunes = <b>${money(d.price_clp + gcv)} al mes</b>`)
     : f.gc ? "Total parcial: el aviso no informa gastos comunes" : `Gastos comunes: ${NI.toLowerCase()}`;
   const drop = d.price_prev && d.price_prev > d.price_clp
-    ? `<div class="drop">Bajó de ${money(d.price_prev)} el ${fmtDate(d.price_changed)}</div>` : "";
+    ? `<div class="drop">Bajó de ${pmoney(d.price_prev)} el ${fmtDate(d.price_changed)}</div>` : "";
   // precisión de la ubicación: solo se marca cuando hay coordenadas del propio aviso (el mapa dice cuántos las tienen)
   const loc = d.lat != null ? '<span class="loc-q" title="Coordenadas del mapa del aviso: aparece en el mapa">ubicación del aviso</span>' : "";
   const m2 = d.area_useful_m2 != null
@@ -597,14 +622,14 @@ function card(d) {
   const inCmp = COMPARE.has(d.url);
   const fav = FAV.has(d.url);
   const zone = d._zr != null && d._zr <= -0.05
-    ? `<div class="zone" title="Mediana de ${fmt.format(d._zn)} avisos de ${esc(zoneLabel(d))}: ${money(d._zmed)}. Es lo que piden avisos parecidos, no una tasación.">${Math.round(-d._zr * 100)} % bajo la mediana de ${esc(zoneLabel(d))}</div>` : "";
+    ? `<div class="zone" title="Mediana de ${fmt.format(d._zn)} avisos de ${esc(zoneLabel(d))}: ${pmoney(d._zmed)}. Es lo que piden avisos parecidos, no una tasación.">${Math.round(-d._zr * 100)} % bajo la mediana de ${esc(zoneLabel(d))}</div>` : "";
   return `<article class="card" data-url="${esc(d.url)}">
     <button type="button" class="fav" data-fav="${esc(d.url)}" aria-pressed="${fav}" aria-label="${fav ? "Quitar de guardados" : "Guardar"}: ${esc(d.title)}" title="${fav ? "Quitar de guardados" : "Guardar"}">${ICON_HEART}</button>
     <a class="photo" href="${esc(d.url)}" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true">
-      <span class="noimg">${ICON_HOME}</span>${img}${fresh ? '<span class="tag new" title="Apareció por primera vez en la última actualización (no es la fecha de publicación del portal)">Nuevo en la base</span>' : d.project_units ? '<span class="tag">Edificio</span>' : ""}
+      <span class="noimg">${ICON_HOME}</span>${img}${fresh ? '<span class="tag new" title="Apareció por primera vez en la última actualización (no es la fecha de publicación del portal)">Nuevo en la base</span>' : d.project_units ? '<span class="tag">Edificio</span>' : VENTA && d.property_type ? `<span class="tag">${d.property_type === "casa" ? "Casa" : "Depto."}</span>` : ""}
     </a>
     <div class="card-body">
-      <div class="price">${d.project_units ? '<span class="pre">Desde</span>' : ""}<strong>${money(shownPrice)}</strong>${f.gc && gcv ? '<span class="pre">total mensual</span>' : f.gc ? '<span class="pre">total parcial</span>' : ""}${uf}</div>
+      <div class="price">${d.project_units ? '<span class="pre">Desde</span>' : ""}<strong>${VENTA ? priceTxt(d) : money(shownPrice)}</strong>${f.gc && gcv ? '<span class="pre">total mensual</span>' : f.gc ? '<span class="pre">total parcial</span>' : ""}${uf}</div>
       <div class="costs">${costs}</div>
       ${drop}${zone}
       <h2 class="title">${esc(d.title)}</h2>
@@ -618,7 +643,7 @@ function card(d) {
           <a class="btn outline" href="${esc(d.url)}" target="_blank" rel="noopener">Ver aviso original ${ICON_EXT}<span class="sr-only"> en ${esc(srcName(d.source))} (se abre en otra pestaña)</span></a>
           <label class="cmp" title="Comparar hasta 3 avisos"><input type="checkbox" value="${esc(d.url)}" ${inCmp ? "checked" : ""}> Comparar</label>
         </div>
-        <div class="src">En ${esc(srcName(d.source))}${others ? `. Podría ser el mismo departamento en ${others}` : ""}</div>
+        <div class="src">En ${esc(srcName(d.source))}${others ? `. Podría ser el mismo ${VENTA ? "aviso" : "departamento"} en ${others}` : ""}</div>
       </div>
     </div>
   </article>`;
@@ -628,7 +653,7 @@ function card(d) {
 function render() {
   const n = FILTERED.length;
   $("#list").setAttribute("aria-busy", "false");
-  $("#count").textContent = n === 1 ? "1 departamento" : `${fmt.format(n)} departamentos`;
+  $("#count").textContent = unit(n);
   $("#apply-mobile").textContent = n ? `Ver ${fmt.format(n)} ${n === 1 ? "resultado" : "resultados"}` : "Sin resultados con estos filtros";
   if (VIEW !== "list") renderMap();
   else if ($("#meta").dataset.base) $("#meta").textContent = $("#meta").dataset.base;
@@ -654,7 +679,7 @@ function render() {
       const b = $("button", c);
       return `<button type="button" class="suggest" data-clear="${b.dataset.clear}" data-v="${esc(b.dataset.v)}">Quitar «${esc(c.firstChild.textContent)}»</button>`;
     }).slice(0, 6).join("");
-    $("#list").innerHTML = `<div class="empty-state"><h2>Ningún departamento cumple todos los filtros</h2>
+    $("#list").innerHTML = `<div class="empty-state"><h2>Ningún aviso cumple todos los filtros</h2>
       <p>Prueba ampliar el presupuesto o la distancia al metro, cambiar de comuna o quitar alguno de estos filtros:</p>
       <div class="chips">${sugg}</div>
       <button type="button" class="btn ghost" onclick="resetFilters()">Limpiar todos los filtros</button></div>`;
@@ -745,15 +770,16 @@ function openCompare() {
   const near = (d) => (d._m || d._near)?.dist ?? null;
   const rows = [
     ["", (d) => (d.images && d.images[0] ? `<img src="${esc(d.images[0])}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : "")],
-    ["Arriendo", (d) => money(d.price_clp), (d) => d.price_clp],
+    [VENTA ? "Precio" : "Arriendo", (d) => (VENTA ? `${priceTxt(d)}<br><small>${money(d.price_clp)}</small>` : money(d.price_clp)), (d) => d.price_clp],
+    ...(VENTA ? [["Tipo", (d) => esc(d.property_type || NI)]] : []),
     ["Gastos comunes", (d) => (d.common_expenses_clp ? money(d.common_expenses_clp) : NI)],
-    ["Total mensual", (d) => (d.common_expenses_clp ? money(tot(d)) : `${money(d.price_clp)} + gastos comunes`), (d) => (d.common_expenses_clp ? tot(d) : null)],
+    ...(VENTA ? [] : [["Total mensual", (d) => (d.common_expenses_clp ? money(tot(d)) : `${money(d.price_clp)} + gastos comunes`), (d) => (d.common_expenses_clp ? tot(d) : null)]]),
     ["Comuna", (d) => esc(d.comuna || NI)],
     ["Dormitorios", (d) => (d.bedrooms == null ? NI : d.bedrooms === 0 ? "Estudio" : d.bedrooms)],
     ["Baños", (d) => d.bathrooms ?? NI],
     ["m² útiles", (d) => (d.area_useful_m2 ? Math.round(d.area_useful_m2) : NI), (d) => d.area_useful_m2 ?? null, false],
     ["m² totales", (d) => (d.area_total_m2 ? Math.round(d.area_total_m2) : NI), (d) => d.area_total_m2 ?? null, false],
-    ["Precio por m²", (d) => (d.area_useful_m2 ? money(d.price_clp / d.area_useful_m2) : NI), (d) => (d.area_useful_m2 ? d.price_clp / d.area_useful_m2 : null)],
+    ["Precio por m²", (d) => (d.area_useful_m2 ? pmoney(d.price_clp / d.area_useful_m2) : NI), (d) => (d.area_useful_m2 ? d.price_clp / d.area_useful_m2 : null)],
     ["Piso", (d) => d.floor ?? NI],
     ["Metro", (d) => metroHtml(d) || NI, near],
     ["Equipamiento", (d) => featList(d).replace(/<\/?div[^>]*>/g, "") || NI],
@@ -773,8 +799,8 @@ const MAP_PALETTE = ["#2166ac", "#67a9cf", "#f2c14e", "#ef8a62", "#b2182b"]; // 
 const CAT_PALETTE = ["#1f4fd1", "#e8590c", "#2b8a3e", "#ae3ec9", "#c92a2a"];
 const NO_DATA = "#9aa5b1";
 const COLOR_BY = {
-  price: { label: "Precio", value: (d) => total(d, CUR), fmt: money, step: 50000 },
-  ppm2: { label: "Precio por m²", value: (d) => (d.area_useful_m2 ? total(d, CUR) / d.area_useful_m2 : null), fmt: money, step: 1000 },
+  price: { label: "Precio", value: (d) => total(d, CUR), fmt: (v) => pmoney(v), step: VENTA ? 20_000_000 : 50000 },
+  ppm2: { label: "Precio por m²", value: (d) => (d.area_useful_m2 ? total(d, CUR) / d.area_useful_m2 : null), fmt: (v) => pmoney(v), step: VENTA ? 200_000 : 1000 },
   gc: { label: "Gastos comunes", value: (d) => d.common_expenses_clp ?? null, fmt: money, step: 10000 },
   bedrooms: { label: "Dormitorios", cat: (d) => (d.bedrooms == null ? null : d.bedrooms >= 4 ? "4+" : String(d.bedrooms)),
     names: { 0: "Estudio", 1: "1 dorm.", 2: "2 dorm.", 3: "3 dorm.", "4+": "4 o más" }, order: ["0", "1", "2", "3", "4+"] },
@@ -962,8 +988,8 @@ function popupHtml(d) {
   const f = CUR, gcv = d.common_expenses_clp;
   const img = d.images && d.images[0] ? `<img src="${esc(d.images[0])}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : "";
   return `<div class="pop">${img}
-    <strong class="pop-price">${d.project_units ? "Desde " : ""}${money(d.price_clp)}</strong>
-    <div class="pop-gc">${gcv ? `+ ${money(gcv)} gastos comunes = <b>${money(d.price_clp + gcv)}</b>` : "Gastos comunes no informados"}</div>
+    <strong class="pop-price">${d.project_units ? "Desde " : ""}${VENTA ? priceTxt(d) : money(d.price_clp)}</strong>
+    <div class="pop-gc">${VENTA ? (gcv ? `Gastos comunes ${money(gcv)}` : "") : gcv ? `+ ${money(gcv)} gastos comunes = <b>${money(d.price_clp + gcv)}</b>` : "Gastos comunes no informados"}</div>
     <div class="pop-title">${esc(d.title)}</div>
     <div class="pop-specs">${d.bedrooms === 0 ? "Estudio" : (d.bedrooms ?? "?") + " dorm."}, ${d.bathrooms ?? "?"} baños, ${d.area_useful_m2 ? Math.round(d.area_useful_m2) + " m²" : "? m²"}${d.floor != null ? `, piso ${d.floor}` : ""}</div>
     ${metroHtml(d)}${d._ref != null ? `<div class="metro">a ${distTxt(d._ref)} de tu punto</div>` : ""}
@@ -1004,7 +1030,7 @@ function renderMap() {
     if (MAPF.hidden.has(c.id)) continue;
     shownOnMap++;
     const mk = L.circleMarker([d.lat, d.lon], { radius: 7, color: "#fff", weight: 1.5, fillColor: c.color, fillOpacity: 0.92 })
-      .bindTooltip(`${money(total(d, f))}${d.bedrooms != null ? ` · ${d.bedrooms === 0 ? "estudio" : d.bedrooms + "D"}` : ""}`, { direction: "top", offset: [0, -6] })
+      .bindTooltip(`${VENTA ? priceTxt(d) : money(total(d, f))}${d.bedrooms != null ? ` · ${d.bedrooms === 0 ? "estudio" : d.bedrooms + "D"}` : ""}`, { direction: "top", offset: [0, -6] })
       .bindPopup(() => popupHtml(d), { maxWidth: 260, minWidth: 220 });
     batch.push(mk);
     MARKERS.set(d.url, mk);
@@ -1068,10 +1094,17 @@ function bindPersonal() {
     { id: "favs", label: "Guardados", activo: () => FLAGS.favs, alternar: () => { FLAGS.favs = !FLAGS.favs; } },
     { id: "nuevos", label: "Nuevos para ti", activo: () => FLAGS.nuevos, alternar: () => { FLAGS.nuevos = !FLAGS.nuevos; } },
     { id: "zona", label: "Bajo la mediana de su comuna", activo: () => FLAGS.zona, alternar: () => { FLAGS.zona = !FLAGS.zona; if (FLAGS.zona) $("#sort").value = "zona"; } },
-    { id: "p500", label: "Hasta $500.000", activo: () => digits($("#f-pmax").value) === 500000, alternar: () => set("#f-pmax", digits($("#f-pmax").value) === 500000 ? "" : fmt.format(500000)) },
+    ...(VENTA ? [
+      { id: "uf4000", label: "Hasta UF 4.000", activo: () => digits($("#f-pmax").value) === 4000, alternar: () => set("#f-pmax", digits($("#f-pmax").value) === 4000 ? "" : fmt.format(4000)) },
+      { id: "deptos", label: "Departamentos", activo: () => $("#f-tipo").value === "departamento", alternar: () => set("#f-tipo", $("#f-tipo").value === "departamento" ? "" : "departamento") },
+      { id: "casas", label: "Casas", activo: () => $("#f-tipo").value === "casa", alternar: () => set("#f-tipo", $("#f-tipo").value === "casa" ? "" : "casa") },
+      { id: "v", label: "V Región", activo: () => $("#f-region").value === "V", alternar: () => set("#f-region", $("#f-region").value === "V" ? "" : "V") },
+    ] : [
+      { id: "p500", label: "Hasta $500.000", activo: () => digits($("#f-pmax").value) === 500000, alternar: () => set("#f-pmax", digits($("#f-pmax").value) === 500000 ? "" : fmt.format(500000)) },
+    ]),
     { id: "d2", label: "2+ dormitorios", activo: () => $("#f-bed").value === "2", alternar: () => set("#f-bed", $("#f-bed").value === "2" ? "" : "2") },
     { id: "metro", label: "Metro a 10 min", activo: () => $("#f-metro-dist").value === "800", alternar: () => set("#f-metro-dist", $("#f-metro-dist").value === "800" ? "" : "800") },
-    ...["terrace", "pets_allowed", "parking"].map((b) => ({
+    ...(VENTA ? ["parking", "storage"] : ["terrace", "pets_allowed", "parking"]).map((b) => ({
       id: b, label: FEATURES[b], activo: () => $(`[data-bool="${b}"]`).checked,
       alternar: () => { const c = $(`[data-bool="${b}"]`); c.checked = !c.checked; },
     })),
