@@ -1,0 +1,46 @@
+/* Pantalla inicial: elegir sección. Usa las variables de style.css. */
+.inicio { min-height: 100vh; display: flex; flex-direction: column; }
+.inicio-band { background: var(--ink); color: #fff; padding: 28px 20px 96px; }
+.inicio-band .wrap, .inicio-main .wrap, .inicio-foot .wrap { max-width: 1120px; margin: 0 auto; }
+.inicio-top { display: flex; align-items: center; gap: 10px; }
+.inicio-top b { font-size: 16px; letter-spacing: -.01em; }
+.inicio-top .logo rect { fill: #fff; }
+.inicio-top .logo path { fill: var(--ink); }
+.inicio-band h1 { margin-top: 48px; font-size: clamp(30px, 5vw, 46px); font-weight: 700; letter-spacing: -.025em; max-width: 16ch; }
+.inicio-band p { margin: 14px 0 0; max-width: 56ch; font-size: 16px; color: #C7D0DD; }
+.volver { display: inline-flex; align-items: center; gap: 8px; margin-top: 22px; padding: 8px 14px; border-radius: 999px;
+  background: rgba(255, 255, 255, .1); color: #fff; text-decoration: none; font-weight: 600; }
+.volver:hover { background: rgba(255, 255, 255, .18); }
+
+.inicio-main { flex: 1; padding: 0 20px 48px; margin-top: -64px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; list-style: none; margin: 0; padding: 0; }
+.tile { position: relative; display: flex; flex-direction: column; gap: 10px; min-height: 196px; padding: 20px;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 12px; color: var(--ink); text-decoration: none; }
+a.tile { box-shadow: 0 1px 2px rgba(23, 42, 70, .08), 0 8px 24px rgba(23, 42, 70, .08); transition: border-color .15s, transform .15s; }
+a.tile:hover { border-color: var(--accent); transform: translateY(-2px); }
+a.tile:focus-visible { outline-offset: 3px; }
+.tile h2 { font-size: 19px; letter-spacing: -.01em; }
+.tile p { margin: 0; color: var(--muted); font-size: 14px; }
+.tile .estado { margin-top: auto; display: flex; align-items: baseline; gap: 8px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 13px; color: var(--muted); }
+.tile .estado b { font-size: 20px; color: var(--ink); letter-spacing: -.01em; }
+.tile .ir { margin-left: auto; color: var(--accent-ink); font-weight: 600; white-space: nowrap; }
+.tile.pronto { background: #FAFBFC; border: 1.5px dashed var(--line-strong); }
+.tile.pronto .logo rect { fill: #8A96A6; }
+.tile.pronto .estado { border-top-style: dashed; }
+.pill { display: inline-block; padding: 2px 9px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-ink); font-weight: 600; font-size: 12.5px; }
+.tile .pill { position: absolute; top: 20px; right: 20px; }
+
+.franja { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 32px; margin-top: 48px; padding-top: 32px; border-top: 1px solid var(--line); }
+.franja h2 { font-size: 15px; margin-bottom: 8px; }
+.franja p, .franja li { color: var(--muted); font-size: 14px; margin: 0; }
+.franja ul { margin: 0; padding-left: 18px; display: grid; gap: 6px; }
+.inicio-foot { padding: 20px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12.5px; }
+
+@media (max-width: 640px) {
+  .inicio-band { padding: 20px 16px 88px; }
+  .inicio-band h1 { margin-top: 32px; }
+  .inicio-main { padding: 0 16px 40px; }
+  .tiles { grid-template-columns: 1fr; }
+  .tile { min-height: 0; }
+}
+@media (prefers-reduced-motion: reduce) { a.tile { transition: none; } a.tile:hover { transform: none; } }

@@ -7,6 +7,50 @@
 "use strict";
 
 window.Comun = (() => {
+  // ---------------------------------------------------------------- secciones del sitio
+  // Una sola lista para la pantalla inicial y el menú de cada sección. Para sumar una
+  // sección nueva: agrégala aquí (estado "pronto" la muestra como Próximamente) y, cuando
+  // tenga datos, cambia a "activa" con su carpeta y su meta.json.
+  const RAIZ = new URL(".", document.currentScript?.src || location.href);
+  const SECCIONES = [
+    { id: "arriendos", titulo: "Arriendos Santiago", corto: "Arriendos", estado: "activa", href: "arriendos/",
+      meta: "data/meta.json", unidad: ["aviso", "avisos"], icono: "casa",
+      desc: "Departamentos en el Gran Santiago, con distancia al metro, gastos comunes y equipamiento." },
+    { id: "autos", titulo: "Autos", corto: "Autos", estado: "activa", href: "autos/",
+      meta: "autos/data/meta.json", unidad: ["aviso", "avisos"], icono: "auto",
+      desc: "Nuevos, seminuevos y usados de portales y automotoras, con precio de referencia y costo de transferencia." },
+    { id: "venta", titulo: "Venta de viviendas", corto: "Venta", estado: "pronto", href: "venta/", icono: "llave",
+      desc: "Casas y departamentos en venta en la Región Metropolitana y la V Región, en UF y en pesos." },
+    { id: "terrenos", titulo: "Terrenos", corto: "Terrenos", estado: "pronto", href: "terrenos/", icono: "terreno",
+      desc: "Sitios, parcelas y lotes en venta en la Región Metropolitana y la V Región, con precio por m²." },
+    { id: "arriendos_v", titulo: "Arriendos V Región", corto: "V Región", estado: "pronto", href: "arriendos-v/", icono: "ola",
+      desc: "Piezas, departamentos y casas en Valparaíso, Viña del Mar, Quilpué, Villa Alemana y alrededores." },
+    { id: "vacaciones", titulo: "Vacaciones", corto: "Vacaciones", estado: "pronto", href: "vacaciones/", icono: "sol",
+      desc: "Cabañas, casas y departamentos por temporada en el litoral central: de Concón a Pichilemu." },
+    { id: "bicicletas", titulo: "Bicicletas", corto: "Bicicletas", estado: "pronto", href: "bicicletas/", icono: "bici",
+      desc: "Bicicletas nuevas y usadas (ruta, montaña, urbanas y eléctricas) en la Región Metropolitana y la V Región." },
+  ];
+  const ICONOS = {
+    casa: '<path d="M8 23V14l8-6 8 6v9h-5v-6h-6v6z" fill="#fff"/>',
+    auto: '<path d="M6 20v-4l3-5h12l4 5h1v4z" fill="#fff"/><circle cx="11" cy="21" r="3" fill="#E45B3B" stroke="#172A46" stroke-width="2"/><circle cx="21" cy="21" r="3" fill="#E45B3B" stroke="#172A46" stroke-width="2"/>',
+    llave: '<path d="M7 24V13l9-6 9 6v11z" fill="#fff"/><path d="M13 24v-7h6v7" fill="#172A46"/>',
+    terreno: '<path d="M5 23l7-9 5 6 3-4 7 7z" fill="#fff"/>',
+    ola: '<path d="M5 17c3 0 3-2 5.5-2s2.5 2 5.5 2 3-2 5.5-2S24 17 27 17M5 23c3 0 3-2 5.5-2s2.5 2 5.5 2 3-2 5.5-2S24 23 27 23" stroke="#fff" stroke-width="2.4" fill="none"/><path d="M11 11a5 5 0 0 1 10 0z" fill="#fff"/>',
+    bici: '<circle cx="9.5" cy="20" r="4.5" stroke="#fff" stroke-width="2.2" fill="none"/><circle cx="22.5" cy="20" r="4.5" stroke="#fff" stroke-width="2.2" fill="none"/><path d="M9.5 20l4-8h7l2 8M13.5 12l3 8h-7M12 10h4" stroke="#fff" stroke-width="2" fill="none" stroke-linejoin="round"/>',
+    sol: '<path d="M6 24h20M9 24l7-12 7 12" stroke="#fff" stroke-width="2.4" fill="none"/><circle cx="23" cy="9" r="2.5" fill="#fff"/>',
+  };
+  const icono = (id, size = 30) => `<svg class="logo" viewBox="0 0 32 32" width="${size}" height="${size}" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#172A46"/>${ICONOS[id] || ""}</svg>`;
+  const url = (rel) => new URL(rel, RAIZ).href;
+
+  /** Rellena el menú .sections con Inicio y las secciones activas; recuerda la sección visitada. */
+  function menuSecciones(actual) {
+    const nav = document.querySelector(".sections");
+    if (actual) store.set("ultima-seccion", actual);
+    if (!nav) return;
+    nav.innerHTML = `<a href="${url("./")}" class="home" title="Todas las secciones"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg><span class="sr-only">Todas las secciones</span></a>`
+      + SECCIONES.filter((s) => s.estado === "activa").map((s) => `<a href="${url(s.href)}"${s.id === actual ? ' aria-current="page"' : ""}>${s.corto}</a>`).join("");
+  }
+
   // ---------------------------------------------------------------- almacenamiento seguro
   // localStorage puede no existir o fallar (modo privado, cuota llena): nunca debe romper la página
   const store = {
@@ -224,5 +268,7 @@ window.Comun = (() => {
     if (a && !a.href.includes(location.host)) medir("ir-a-portal", new URL(a.href).hostname);
   });
 
-  return { store, cargar, Guardados, Busquedas, ultimaVisita, chipsRapidos, dialogoBusquedas, navInferior, medir, fecha };
+  menuSecciones(document.body?.dataset.seccion);
+
+  return { SECCIONES, icono, url, menuSecciones, store, cargar, Guardados, Busquedas, ultimaVisita, chipsRapidos, dialogoBusquedas, navInferior, medir, fecha };
 })();

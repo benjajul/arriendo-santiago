@@ -411,3 +411,8 @@ body[data-view="split"] .map { height: calc(100vh - var(--topbar) - 24px); heigh
   .results-tools .filters-btn, .results-tools .view-toggle, #open-searches { display: none; }
   body[data-view="map"] .map-pane { height: calc(100dvh - var(--topbar) - 64px - env(safe-area-inset-bottom)); }
 }
+
+/* ------------------------------------------------ menú de secciones con acceso a Inicio */
+.sections a.home { padding: 0 9px; }
+.sections a.home svg { width: 17px; height: 17px; }
+@media (max-width: 400px) { .sections a { padding: 0 10px; } }

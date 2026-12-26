@@ -76,9 +76,9 @@ async function init() {
   $("#list").innerHTML = Array.from({ length: 6 }, () => '<div class="skeleton" aria-hidden="true"></div>').join("");
   try {
     const [res, meta, metro] = await Promise.all([
-      Comun.cargar("data/listings.json", { onIntento: (n, t) => { $("#count").textContent = `Reintentando la carga (${n} de ${t})…`; } }),
-      Comun.cargar("data/meta.json", { intentos: 2 }).then((r) => r.data).catch(() => null),
-      Comun.cargar("data/metro.json", { intentos: 2 }).then((r) => r.data).catch(() => METRO),
+      Comun.cargar("../data/listings.json", { onIntento: (n, t) => { $("#count").textContent = `Reintentando la carga (${n} de ${t})…`; } }),
+      Comun.cargar("../data/meta.json", { intentos: 2 }).then((r) => r.data).catch(() => null),
+      Comun.cargar("../data/metro.json", { intentos: 2 }).then((r) => r.data).catch(() => METRO),
     ]);
     METRO = metro;
     ALL = res.data.filter((d) => d.active !== false && d.price_clp);

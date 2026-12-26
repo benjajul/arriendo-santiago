@@ -1,8 +1,10 @@
 # 🏠 Arriendo Santiago · 🚗 Autos
 
-Página: **https://benjajul.github.io/arriendo-santiago/** (arriendos) y
-**https://benjajul.github.io/arriendo-santiago/autos/** (autos). Ambas comparten
-diseño y se cambia entre ellas con el selector *Arriendos | Autos* de la cabecera.
+Página: **https://benjajul.github.io/arriendo-santiago/**, una pantalla inicial para
+elegir sección: **Arriendos Santiago** (`/arriendos/`), **Autos** (`/autos/`) y, en
+preparación, Venta de viviendas, Terrenos, Arriendos V Región, Vacaciones y Bicicletas (ver
+[sección 7](#7-plataforma-secciones-y-próximas-etapas)). Todas comparten diseño y el
+menú de la cabecera lleva de una a otra.
 Los autos se explican en la [sección 5](#5-autos) y el histórico de avisos en la [sección 6](#6-histórico-de-avisos).
 
 Buscador de arriendos del Gran Santiago que junta avisos de varios portales, extrae
@@ -149,8 +151,10 @@ scraper/
   robots.py          robots.txt con comodines (* y $), como lo leen Google y la RFC 9309
   autos/             scraper de autos (ver sección 5)
 docs/                ← lo que se publica en GitHub Pages
-  index.html, app.js, style.css, favicon.svg
-  data/listings.json, data/meta.json, data/metro.json
+  index.html, inicio.css   pantalla inicial (elegir sección)
+  comun.js, style.css, favicon.svg   compartidos: lista de secciones, carga, guardados, estilos
+  arriendos/index.html, arriendos/app.js
+  data/listings.json, data/meta.json, data/metro.json   (datos de arriendos)
   autos/index.html, autos/app.js, autos/autos.css, autos/data/autos.json
 tests/               reglas de texto, metro y parsers de cada portal (HTML real recortado)
 .github/workflows/scrape.yml   scraping semanal
@@ -203,7 +207,7 @@ set SAVE_HTML_DIR=snapshots && python -m scraper.run --sources yapo --max-pages 
 
 ## 3b. La página (rediseño "buscador urbano minimalista", dic. 2026)
 
-Está hecha con HTML, CSS y JavaScript sin frameworks ni compilación: `docs/index.html`, `docs/style.css` y `docs/app.js`. Lee los JSON de `docs/data/` y filtra todo en el navegador.
+Está hecha con HTML, CSS y JavaScript sin frameworks ni compilación: `docs/arriendos/index.html`, `docs/style.css` y `docs/arriendos/app.js`. Lee los JSON de `docs/data/` y filtra todo en el navegador.
 
 **Diseño**
 - **Paleta:** grafito `#252B31`, naranja quemado `#E45B3B` para foco y selección, gris niebla `#F4F5F6`, blanco y gris medio.
@@ -433,8 +437,40 @@ y mercado en el tiempo (detalle y ejemplos en [`historico/README.md`](historico/
 - `observaciones/AAAA/AAAA-MM-DD.csv.gz`: el precio de cada aviso visto ese día.
 - `corridas.csv`: qué se leyó de cada portal en cada corrida.
 
+Desde el 25-dic-2026 hay dos capas: los CSV (fuente de verdad, solo se agrega) y una base
+SQLite tipada con un modelo común a todas las secciones (avisos con alta, baja y días
+publicado; observaciones de precio por fecha; cambios de características; serie semanal
+con mediana y cuartiles). Las bajas solo se cuentan en corridas completas del portal.
+`historico/series/semanal.csv` se abre directo en Excel.
+
 El primer registro es el de arriendos del 7 dic. 2026 (32.257 avisos). Cada vez que el
 scraper publica (GitHub o `actualizar_datos.bat`) registra el día, juntándolo con lo
 que ya está en GitHub, y lo sube. `python -m scraper.historico sqlite` arma una base
 SQLite con vistas listas (precio semanal por comuna y dormitorios, cambios de precio,
 autos por marca y modelo). Código: `scraper/historico.py`, solo biblioteca estándar.
+
+---
+
+## 7. Plataforma: secciones y próximas etapas
+
+**Pantalla inicial** (`docs/index.html`): una tarjeta por sección con su conteo y fecha
+de actualización (lee solo los `meta.json`, que pesan poco), "Volver a…" la última
+sección visitada y las secciones en preparación como "Próximamente". Los links antiguos
+de arriendos (con filtros en la raíz) redirigen solos a `/arriendos/`.
+
+**Agregar una sección**: una entrada en `SECCIONES` (`docs/comun.js`) con su título,
+descripción, ícono y carpeta. Con `estado: "pronto"` aparece como Próximamente; al
+pasar a `"activa"` aparece en el inicio con su conteo y en el menú de todas las páginas.
+
+| Etapa | Sección | Alcance | Portales candidatos (se revisa robots.txt y términos de cada uno antes de leerlo) |
+|---|---|---|---|
+| 1 ✅ | Inicio + estructura + base histórica v2 | | |
+| 2 | Venta de viviendas | casas y departamentos, RM y V Región; precio en UF y pesos, UF/m² | Portal Inmobiliario (`/venta/`), Yapo, Chilepropiedades |
+| 3 | Arriendos V Región | piezas, departamentos y casas: Valparaíso, Viña, Concón, Quilpué, Villa Alemana | mismos portales, región de Valparaíso |
+| 4 | Terrenos | sitios, parcelas y lotes, RM y V Región; precio por m² y por hectárea | Portal Inmobiliario (`/venta/terreno/`), Yapo, Chilepropiedades |
+| 5 | Vacaciones | cabañas, casas y departamentos por temporada, litoral central (Concón a Pichilemu) | avisos de "arriendo de temporada" de los mismos portales |
+| 6 | Bicicletas | nuevas y usadas (ruta, montaña, urbanas, eléctricas), RM y V Región; marca, aro, talla, material, cambios | Yapo (bicicletas), Mercado Libre, tiendas con catálogo propio que lo permitan |
+
+Airbnb y Booking quedan fuera: sus términos prohíben leer los avisos con programas.
+Cada sección nueva reutiliza el motor de arriendos (`scraper/sources/`), la misma
+página con sus filtros propios y el histórico común.
