@@ -1,5 +1,22 @@
 {
   "por_portal": {
+    "chileautos": {
+      "verificado": 530,
+      "probable": 257,
+      "sin_datos": 175,
+      "conflicto": 36,
+      "pendiente": 10
+    },
+    "derco": {
+      "probable": 30,
+      "sin_datos": 27,
+      "pendiente": 6
+    },
+    "autocorp": {
+      "probable": 4,
+      "verificado": 2,
+      "sin_datos": 1
+    },
     "yapo": {
       "pendiente": 3453,
       "sin_datos": 5084,
@@ -11,31 +28,14 @@
       "sin_datos": 846,
       "pendiente": 289,
       "conflicto": 26
-    },
-    "chileautos": {
-      "verificado": 524,
-      "probable": 255,
-      "sin_datos": 176,
-      "conflicto": 40,
-      "pendiente": 11
-    },
-    "derco": {
-      "probable": 30,
-      "sin_datos": 27,
-      "pendiente": 6
-    },
-    "autocorp": {
-      "probable": 4,
-      "verificado": 2,
-      "sin_datos": 1
     }
   },
   "total": {
-    "pendiente": 3759,
-    "sin_datos": 6134,
-    "probable": 13753,
-    "verificado": 866,
-    "conflicto": 66
+    "verificado": 872,
+    "probable": 13755,
+    "sin_datos": 6133,
+    "conflicto": 62,
+    "pendiente": 3758
   },
   "modelos_pendientes_frecuentes": [
     [
@@ -124,7 +124,7 @@
     ],
     [
       "Kia Frontier",
-      61
+      60
     ],
     [
       "Opel Corsa",

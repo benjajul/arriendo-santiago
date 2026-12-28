@@ -1,6 +1,6 @@
 {
-  "updated_at": "2026-12-28T02:04:14+00:00",
-  "uf": 41646.35,
+  "updated_at": "2026-12-28T22:01:25+00:00",
+  "uf": 41654.38,
   "sources": {
     "portalinmobiliario": {
       "ok": true,
@@ -23,9 +23,20 @@
       "requests": 1943,
       "errors": 0,
       "blocked": 0
+    },
+    "chilepropiedades": {
+      "ok": true,
+      "label": "Chilepropiedades",
+      "listings": 18074,
+      "complete": true,
+      "with_detail": 400,
+      "date": "2026-12-28",
+      "requests": 2220,
+      "errors": 0,
+      "blocked": 0
     }
   },
-  "total": 31267,
-  "active": 31214,
+  "total": 49341,
+  "active": 49258,
   "metro_stations": 142
 }

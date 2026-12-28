@@ -1,6 +1,6 @@
 {
-  "updated_at": "2026-12-28T00:19:43+00:00",
-  "uf": 41646.35,
+  "updated_at": "2026-12-28T22:07:55+00:00",
+  "uf": 41654.38,
   "sources": {
     "yapo": {
       "ok": true,
@@ -55,8 +55,8 @@
     "chileautos": {
       "ok": true,
       "label": "Chileautos",
-      "listings": 1006,
-      "date": "2026-12-27",
+      "listings": 1008,
+      "date": "2026-12-28",
       "with_detail": 0,
       "fill": {
         "price_clp": 100,
@@ -81,7 +81,7 @@
       "ok": true,
       "label": "Autocorp Seminuevos",
       "listings": 7,
-      "date": "2026-12-27",
+      "date": "2026-12-28",
       "with_detail": 7,
       "fill": {
         "price_clp": 100,
@@ -106,7 +106,7 @@
       "ok": true,
       "label": "Derco (0 km)",
       "listings": 63,
-      "date": "2026-12-27",
+      "date": "2026-12-28",
       "with_detail": 63,
       "fill": {
         "price_clp": 100,
@@ -128,15 +128,15 @@
       "blocked": 0
     }
   },
-  "total": 29277,
-  "active": 24554,
+  "total": 29364,
+  "active": 24556,
   "clasificacion_carroceria": {
     "version": "1.0",
     "catalogo": "curado-v1-2026-12",
-    "pendiente": 4379,
-    "sin_datos": 7190,
-    "probable": 16503,
-    "verificado": 1120,
-    "conflicto": 85
+    "verificado": 1179,
+    "probable": 16522,
+    "sin_datos": 7197,
+    "conflicto": 87,
+    "pendiente": 4379
   }
 }
