@@ -11,8 +11,8 @@
   <meta property="og:description" content="Avisos de varios portales en una sola búsqueda, siempre con el link al aviso original.">
   <link rel="icon" href="favicon-32.png" type="image/png" sizes="32x32">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
-  <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="inicio.css">
+  <link rel="stylesheet" href="style.css?v=dev">
+  <link rel="stylesheet" href="inicio.css?v=dev">
   <script>
     // Links antiguos de arriendos (la búsqueda iba en la raíz con #filtros): llevan a su nueva dirección
     const antiguo = () => { if (/[=&]/.test(location.hash)) location.replace("arriendos/" + location.hash); };
@@ -60,10 +60,14 @@
 
 <footer class="inicio-foot"><div class="wrap">Los avisos pertenecen a sus portales. Radar Queltehue solo los ordena y enlaza.</div></footer>
 
-<script src="comun.js" defer></script>
+<script src="comun.js?v=dev" defer></script>
 <script defer>
 document.addEventListener("DOMContentLoaded", async () => {
   const C = window.Comun, fmt = new Intl.NumberFormat("es-CL");
+  if (!C || !C.FAMILIAS) {   // quedó una versión vieja en la memoria del navegador: se recarga una sola vez
+    if (!sessionStorage.getItem("recargado")) { sessionStorage.setItem("recargado", "1"); location.reload(); }
+    return;
+  }
   const esc = (x) => String(x ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const panel = document.getElementById("panel"), tabs = [...document.querySelectorAll(".puertas [role=tab]")];
   const META = {};   // id -> meta.json (conteo y fecha)
