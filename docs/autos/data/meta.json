@@ -1,13 +1,13 @@
 {
-  "updated_at": "2026-12-21T19:08:49+00:00",
-  "uf": 41550.02,
+  "updated_at": "2026-12-28T00:19:43+00:00",
+  "uf": 41646.35,
   "sources": {
     "yapo": {
       "ok": true,
       "label": "Yapo",
-      "listings": 19766,
-      "date": "2026-12-14",
-      "with_detail": 494,
+      "listings": 19742,
+      "date": "2026-12-27",
+      "with_detail": 874,
       "fill": {
         "price_clp": 100,
         "brand": 92,
@@ -16,23 +16,23 @@
         "km": 99,
         "fuel": 32,
         "transmission": 100,
-        "body": 21,
+        "body": 0,
         "seller_type": 11,
         "region": 100,
         "images": 100,
         "single_owner": 20,
         "maintenance_ok": 12
       },
-      "requests": 1497,
+      "requests": 1479,
       "errors": 0,
       "blocked": 0
     },
     "mercadolibre": {
       "ok": true,
       "label": "Mercado Libre",
-      "listings": 3843,
-      "date": "2026-12-14",
-      "with_detail": 858,
+      "listings": 3760,
+      "date": "2026-12-27",
+      "with_detail": 1453,
       "fill": {
         "price_clp": 100,
         "brand": 100,
@@ -40,23 +40,23 @@
         "year": 100,
         "km": 100,
         "fuel": 31,
-        "transmission": 57,
-        "body": 30,
-        "seller_type": 60,
+        "transmission": 60,
+        "body": 0,
+        "seller_type": 63,
         "region": 99,
         "images": 22,
         "single_owner": 7,
         "maintenance_ok": 0
       },
-      "requests": 994,
+      "requests": 979,
       "errors": 0,
-      "blocked": 0
+      "blocked": 1
     },
     "chileautos": {
       "ok": true,
       "label": "Chileautos",
-      "listings": 1003,
-      "date": "2026-12-15",
+      "listings": 1006,
+      "date": "2026-12-27",
       "with_detail": 0,
       "fill": {
         "price_clp": 100,
@@ -64,8 +64,8 @@
         "model": 100,
         "year": 100,
         "km": 99,
-        "fuel": 95,
-        "transmission": 87,
+        "fuel": 94,
+        "transmission": 85,
         "body": 0,
         "seller_type": 100,
         "region": 100,
@@ -81,7 +81,7 @@
       "ok": true,
       "label": "Autocorp Seminuevos",
       "listings": 7,
-      "date": "2026-12-21",
+      "date": "2026-12-27",
       "with_detail": 7,
       "fill": {
         "price_clp": 100,
@@ -106,7 +106,7 @@
       "ok": true,
       "label": "Derco (0 km)",
       "listings": 63,
-      "date": "2026-12-21",
+      "date": "2026-12-27",
       "with_detail": 63,
       "fill": {
         "price_clp": 100,
@@ -128,15 +128,15 @@
       "blocked": 0
     }
   },
-  "total": 24780,
-  "active": 24660,
+  "total": 29277,
+  "active": 24554,
   "clasificacion_carroceria": {
     "version": "1.0",
     "catalogo": "curado-v1-2026-12",
-    "probable": 13809,
-    "sin_datos": 6548,
-    "pendiente": 3773,
-    "verificado": 609,
-    "conflicto": 41
+    "pendiente": 4379,
+    "sin_datos": 7190,
+    "probable": 16503,
+    "verificado": 1120,
+    "conflicto": 85
   }
 }

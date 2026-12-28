@@ -1,1 +1,31 @@
-{"updated_at": "2026-12-26T00:00:00+00:00", "uf": 0, "sources": {}, "total": 0, "active": 0}
+{
+  "updated_at": "2026-12-28T02:04:14+00:00",
+  "uf": 41646.35,
+  "sources": {
+    "portalinmobiliario": {
+      "ok": true,
+      "label": "Portal Inmobiliario",
+      "listings": 48,
+      "complete": true,
+      "with_detail": 48,
+      "date": "2026-12-27",
+      "requests": 201,
+      "errors": 0,
+      "blocked": 0
+    },
+    "yapo": {
+      "ok": true,
+      "label": "Yapo",
+      "listings": 31219,
+      "complete": false,
+      "with_detail": 378,
+      "date": "2026-12-27",
+      "requests": 1943,
+      "errors": 0,
+      "blocked": 0
+    }
+  },
+  "total": 31267,
+  "active": 31214,
+  "metro_stations": 142
+}

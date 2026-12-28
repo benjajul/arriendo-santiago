@@ -1,5 +1,24 @@
 {
   "por_portal": {
+    "yapo": {
+      "pendiente": 3453,
+      "sin_datos": 5084,
+      "probable": 11205
+    },
+    "mercadolibre": {
+      "probable": 2259,
+      "verificado": 340,
+      "sin_datos": 846,
+      "pendiente": 289,
+      "conflicto": 26
+    },
+    "chileautos": {
+      "verificado": 524,
+      "probable": 255,
+      "sin_datos": 176,
+      "conflicto": 40,
+      "pendiente": 11
+    },
     "derco": {
       "probable": 30,
       "sin_datos": 27,
@@ -9,192 +28,175 @@
       "probable": 4,
       "verificado": 2,
       "sin_datos": 1
-    },
-    "yapo": {
-      "pendiente": 3422,
-      "sin_datos": 5167,
-      "probable": 11177
-    },
-    "mercadolibre": {
-      "sin_datos": 1183,
-      "probable": 2328,
-      "pendiente": 332
-    },
-    "chileautos": {
-      "verificado": 548,
-      "probable": 249,
-      "sin_datos": 156,
-      "conflicto": 38,
-      "pendiente": 12
     }
   },
   "total": {
-    "probable": 13788,
-    "sin_datos": 6534,
-    "pendiente": 3772,
-    "verificado": 550,
-    "conflicto": 38
+    "pendiente": 3759,
+    "sin_datos": 6134,
+    "probable": 13753,
+    "verificado": 866,
+    "conflicto": 66
   },
   "modelos_pendientes_frecuentes": [
     [
       "Hyundai Accent",
-      248
-    ],
-    [
-      "Chevrolet Sail",
-      240
+      254
     ],
     [
       "Kia Rio",
-      229
+      238
+    ],
+    [
+      "Chevrolet Sail",
+      231
     ],
     [
       "Toyota Yaris",
-      222
+      221
     ],
     [
       "Mazda 3",
-      183
+      185
     ],
     [
       "Peugeot Partner",
-      135
+      147
     ],
     [
       "Mini Cooper",
-      104
-    ],
-    [
-      "Kia Cerato",
-      96
+      105
     ],
     [
       "Chevrolet Corsa",
-      92
+      98
+    ],
+    [
+      "Kia Cerato",
+      95
     ],
     [
       "Subaru Outback",
-      88
-    ],
-    [
-      "Chevrolet Onix",
-      88
-    ],
-    [
-      "Subaru Impreza",
-      85
-    ],
-    [
-      "Chevrolet Aveo",
-      82
+      95
     ],
     [
       "Suzuki Baleno",
-      82
-    ],
-    [
-      "Volkswagen Gol",
-      81
-    ],
-    [
-      "Toyota Corolla",
-      80
+      93
     ],
     [
       "Peugeot 308",
+      88
+    ],
+    [
+      "Volkswagen Gol",
+      86
+    ],
+    [
+      "Chevrolet Aveo",
+      85
+    ],
+    [
+      "Subaru Impreza",
+      81
+    ],
+    [
+      "Chevrolet Onix",
       80
     ],
     [
-      "Nissan Terrano",
-      72
+      "Toyota Corolla",
+      75
     ],
     [
-      "Chevrolet Cruze",
-      72
+      "Nissan Terrano",
+      70
     ],
     [
       "Ford Fiesta",
-      71
+      70
+    ],
+    [
+      "Chevrolet Cruze",
+      68
     ],
     [
       "None None",
-      67
+      66
     ],
     [
       "Kia Frontier",
-      65
+      61
     ],
     [
-      "Hyundai Porter",
-      63
-    ],
-    [
-      "Mazda 2",
+      "Opel Corsa",
       60
     ],
     [
       "Ford Focus",
-      58
+      60
     ],
     [
-      "Opel Corsa",
+      "Nissan Tiida",
+      59
+    ],
+    [
+      "Citroën Berlingo",
       58
     ],
     [
       "Mazda 6",
-      58
+      56
     ],
     [
-      "Hyundai Grand i10",
-      57
-    ],
-    [
-      "Nissan Tiida",
+      "Mazda 2",
       53
     ],
     [
-      "Citroën Berlingo",
-      51
+      "Hyundai Porter",
+      49
+    ],
+    [
+      "Hyundai Grand i10",
+      48
     ],
     [
       "Honda Civic",
       40
     ],
     [
-      "Hyundai H-1",
-      38
+      "Peugeot 206",
+      33
     ],
     [
       "Volkswagen Polo",
-      36
+      31
     ],
     [
-      "Volkswagen Golf",
-      34
-    ],
-    [
-      "Peugeot 206",
+      "Hyundai H-1",
       30
     ],
     [
-      "Peugeot Boxer",
-      23
+      "Volkswagen Golf",
+      28
     ],
     [
-      "Peugeot Expert",
-      21
+      "Peugeot Boxer",
+      26
+    ],
+    [
+      "Peugeot 207",
+      22
     ],
     [
       "Foton Midi",
       20
     ],
     [
-      "DFSK Suv",
-      19
+      "Mercedes-Benz Sprinter",
+      20
     ],
     [
-      "Opel Astra",
-      19
+      "Opel Combo",
+      20
     ]
   ]
 }

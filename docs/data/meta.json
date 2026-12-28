@@ -1,29 +1,9 @@
 {
-  "updated_at": "2026-12-21T19:05:04+00:00",
-  "uf": 41550.02,
-  "total": 37879,
-  "active": 31551,
+  "updated_at": "2026-12-27T21:59:42+00:00",
+  "uf": 41646.35,
+  "total": 41960,
+  "active": 32610,
   "sources": {
-    "portalinmobiliario": {
-      "ok": true,
-      "label": "Portal Inmobiliario",
-      "listings": 13014,
-      "with_detail": 3137,
-      "date": "2026-12-13",
-      "requests": 3333,
-      "errors": 3,
-      "blocked": 2
-    },
-    "yapo": {
-      "ok": true,
-      "label": "Yapo",
-      "listings": 4569,
-      "with_detail": 3346,
-      "date": "2026-12-13",
-      "requests": 2984,
-      "errors": 0,
-      "blocked": 0
-    },
     "chilepropiedades": {
       "ok": true,
       "label": "Chilepropiedades",
@@ -31,6 +11,28 @@
       "with_detail": 2624,
       "date": "2026-12-21",
       "requests": 1416,
+      "errors": 0,
+      "blocked": 0
+    },
+    "portalinmobiliario": {
+      "ok": true,
+      "label": "Portal Inmobiliario",
+      "listings": 5060,
+      "complete": true,
+      "with_detail": 4915,
+      "date": "2026-12-27",
+      "requests": 3157,
+      "errors": 0,
+      "blocked": 7
+    },
+    "yapo": {
+      "ok": true,
+      "label": "Yapo",
+      "listings": 12158,
+      "complete": true,
+      "with_detail": 5512,
+      "date": "2026-12-27",
+      "requests": 3357,
       "errors": 0,
       "blocked": 0
     }
