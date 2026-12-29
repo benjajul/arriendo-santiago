@@ -14,3 +14,6 @@ apagado.log
 aplicar_informe.bat
 data/venta_ultima_corrida.json
 aplicar_venta.bat
+data/arriendos_v_ultima_corrida.json
+aplicar_v_region.bat
+tarea_diagnostico.txt

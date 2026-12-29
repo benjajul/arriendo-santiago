@@ -453,7 +453,7 @@ function renderActiveChips(f, radius, picked) {
   if (f.q) add(`"${$("#f-q").value.trim()}"`, "q");
   sel.comunas.forEach((c) => add(c, "comuna", c));
   if (f.pmin != null || f.pmax != null) add(`${f.pmin != null ? "desde " + pmoney(f.pmin) : ""}${f.pmin != null && f.pmax != null ? " " : ""}${f.pmax != null ? "hasta " + pmoney(f.pmax) : ""}`, "price");
-  if (f.tipo) add(f.tipo === "casa" ? "Casas" : "Departamentos", "tipo");
+  if (f.tipo) add({ casa: "Casas", pieza: "Piezas" }[f.tipo] || "Departamentos", "tipo");
   if (f.region) add(f.region === "V" ? "V Región" : "Región Metropolitana", "region");
   if (f.bed != null) add(f.bed === 0 ? "Estudio o más" : `${f.bed}+ dormitorios`, "bed");
   if (f.bath != null) add(`${f.bath}+ baños`, "bath");
@@ -854,7 +854,7 @@ function makeMarkerLayer() {
 }
 
 function initMap() {
-  map = L.map("map", { preferCanvas: true, scrollWheelZoom: true }).setView([-33.44, -70.62], 12);
+  map = L.map("map", { preferCanvas: true, scrollWheelZoom: true }).setView(CFG.centro || [-33.44, -70.62], CFG.centro ? 11 : 12);
   // Mapa base de OpenStreetMap (sin clave), en gris para que resalten los colores.
   L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
     attribution: '© <a href="https://www.openstreetmap.org/copyright">colaboradores de OpenStreetMap</a>',
@@ -1101,9 +1101,11 @@ function bindPersonal() {
       { id: "v", label: "V Región", activo: () => $("#f-region").value === "V", alternar: () => set("#f-region", $("#f-region").value === "V" ? "" : "V") },
     ] : [
       { id: "p500", label: "Hasta $500.000", activo: () => digits($("#f-pmax").value) === 500000, alternar: () => set("#f-pmax", digits($("#f-pmax").value) === 500000 ? "" : fmt.format(500000)) },
+      ...(CFG.tipos ? [["departamento", "Departamentos"], ["casa", "Casas"], ["pieza", "Piezas"]].map(([v, label]) => (
+        { id: v, label, activo: () => $("#f-tipo").value === v, alternar: () => set("#f-tipo", $("#f-tipo").value === v ? "" : v) })) : []),
     ]),
     { id: "d2", label: "2+ dormitorios", activo: () => $("#f-bed").value === "2", alternar: () => set("#f-bed", $("#f-bed").value === "2" ? "" : "2") },
-    { id: "metro", label: "Metro a 10 min", activo: () => $("#f-metro-dist").value === "800", alternar: () => set("#f-metro-dist", $("#f-metro-dist").value === "800" ? "" : "800") },
+    ...(CFG.sinMetro ? [] : [{ id: "metro", label: "Metro a 10 min", activo: () => $("#f-metro-dist").value === "800", alternar: () => set("#f-metro-dist", $("#f-metro-dist").value === "800" ? "" : "800") }]),
     ...(VENTA ? ["parking", "storage"] : ["terrace", "pets_allowed", "parking"]).map((b) => ({
       id: b, label: FEATURES[b], activo: () => $(`[data-bool="${b}"]`).checked,
       alternar: () => { const c = $(`[data-bool="${b}"]`); c.checked = !c.checked; },

@@ -79,6 +79,19 @@ DATASETS = {
         "obs": ["fecha", "key", "source", "comuna", "property_type", "bedrooms", "price", "currency",
                 "price_clp", "common_expenses_clp"],
     },
+    "arriendos_v": {
+        "state": ROOT / "data" / "arriendos_v_estado.json",
+        "meta": ROOT / "docs" / "arriendos-v" / "data" / "meta.json",
+        "avisos": [
+            "key", "source", "url", "title", "property_type", "region", "comuna", "address", "lat", "lon",
+            "bedrooms", "bathrooms", "area_useful_m2", "area_total_m2", "floor", "parking", "storage",
+            "terrace", "heating", "kitchen_type", "orientation", "elevator", "pool", "gym", "concierge",
+            "bbq", "furnished", "pets_allowed", "washer_connection", "direct_owner", "publisher", "project_units", "metro_station", "metro_dist_m",
+            "fingerprint", "first_seen", "last_seen",
+        ],
+        "obs": ["fecha", "key", "source", "comuna", "property_type", "bedrooms", "price", "currency",
+                "price_clp", "common_expenses_clp"],
+    },
     "autos": {
         "state": ROOT / "data" / "autos_estado.json",
         "meta": ROOT / "docs" / "autos" / "data" / "meta.json",
@@ -105,6 +118,9 @@ def _dorm(a):
 NUCLEO = {
     "arriendos": {"region": lambda a: "Metropolitana", "comuna": "comuna", "tipo": _dorm,
                   "superficie_m2": "area_useful_m2", "segmento": _dorm},
+    "arriendos_v": {"region": lambda a: "Valparaíso", "comuna": "comuna", "tipo": "property_type",
+                    "superficie_m2": "area_useful_m2",
+                    "segmento": lambda a: " ".join(x for x in (a.get("property_type", ""), _dorm(a)) if x)},
     "venta": {"region": lambda a: {"RM": "Metropolitana", "V": "Valparaíso"}.get(a.get("region", ""), ""),
               "comuna": "comuna", "tipo": "property_type", "superficie_m2": "area_useful_m2",
               "segmento": lambda a: " ".join(x for x in (a.get("property_type", ""), _dorm(a)) if x)},

@@ -22,6 +22,7 @@ USER_AGENT = (
 )
 BOT_NAME = "arriendos-santiago-bot"   # nombre con el que nos buscamos en los robots.txt
 MAX_BLOCKED_IN_A_ROW = 3              # tras 3 bloqueos seguidos, el sitio se deja para la próxima corrida
+COOLDOWN_S = 120                      # pausa tras un 403 antes de pedir la siguiente página
 
 
 class PoliteClient:
@@ -31,6 +32,7 @@ class PoliteClient:
         self.respect_robots = respect_robots
         self._robots: dict[str, Robots] = {}
         self._blocked_row: dict[str, int] = {}
+        self.host_delay: dict[str, tuple[float, float]] = {}   # pausa propia de un portal (más lenta)
         self._last = 0.0
         self.client = httpx.Client(
             headers={
@@ -71,7 +73,8 @@ class PoliteClient:
         return float(rp.crawl_delay or 0) if rp else 0.0
 
     def _wait(self, url: str = ""):
-        delay = random.uniform(self.min_delay, self.max_delay)
+        lo, hi = self.host_delay.get(urlparse(url).netloc, (self.min_delay, self.max_delay)) if url else (self.min_delay, self.max_delay)
+        delay = random.uniform(lo, hi)
         delay = max(delay, self.crawl_delay(url) + 0.5) if url else delay
         elapsed = time.monotonic() - self._last
         if elapsed < delay:
@@ -105,6 +108,11 @@ class PoliteClient:
                     if self._blocked_row[host] >= MAX_BLOCKED_IN_A_ROW:
                         log.warning("%s bloquea esta conexión; se deja para la próxima corrida", host)
                         return None
+                    # un "prohibido" suele ser por ir rápido: se baja el ritmo con ese portal y se pausa
+                    lo, hi = self.host_delay.get(host, (self.min_delay, self.max_delay))
+                    self.host_delay[host] = (lo * 1.5, hi * 1.5)
+                    log.warning("%s respondió 403: pausa de %s s y ritmo más lento", host, COOLDOWN_S)
+                    time.sleep(COOLDOWN_S)
                     break
                 wait = 30 * attempt
                 log.warning("HTTP %s en %s, espero %ss", r.status_code, url, wait)

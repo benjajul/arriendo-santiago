@@ -5,6 +5,8 @@ REM  puede leer (esos portales bloquean a sus servidores):
 REM   - arriendos: Portal Inmobiliario y Yapo
 REM   - autos: Yapo, Mercado Libre, Chileautos y automotoras
 REM   - venta de viviendas: Portal Inmobiliario y Yapo
+REM   - arriendos V Region: Portal Inmobiliario y Yapo
+REM   Portal Inmobiliario se turna: semanas impares venta, semanas pares arriendos V Region.
 REM  y los publica en la pagina.
 REM
 REM  Doble clic para correrlo a mano. La tarea programada lo
@@ -64,6 +66,11 @@ REM Son mas de 70.000 avisos: cada semana se lee una parte, empezando por una bu
 if errorlevel 1 echo Aviso: hubo un problema con la venta de viviendas; se publica lo demas igual.
 
 echo.
+echo Leyendo arriendos de la V Region (Portal Inmobiliario y Yapo). Tarda entre 1 y 2 horas.
+"%VPY%" -m scraper.run --seccion arriendos_v --sources portalinmobiliario yapo --detail-minutes 15
+if errorlevel 1 echo Aviso: hubo un problema con los arriendos de la V Region; se publica lo demas igual.
+
+echo.
 echo Juntando con los datos que ya estan en GitHub...
 set /a INTENTO=0
 :subir
@@ -86,8 +93,13 @@ echo {}> "%TMPD%\venta_meta.json"
 git show origin/main:data/venta_estado.json > "%TMPD%\venta_estado.json" 2>nul
 git show origin/main:docs/venta/data/meta.json > "%TMPD%\venta_meta.json" 2>nul
 if exist "data\venta_ultima_corrida.json" "%VPY%" -m scraper.combine "%TMPD%\venta_estado.json" "%TMPD%\venta_meta.json" --seccion venta
+echo []> "%TMPD%\av_estado.json"
+echo {}> "%TMPD%\av_meta.json"
+git show origin/main:data/arriendos_v_estado.json > "%TMPD%\av_estado.json" 2>nul
+git show origin/main:docs/arriendos-v/data/meta.json > "%TMPD%\av_meta.json" 2>nul
+if exist "data\arriendos_v_ultima_corrida.json" "%VPY%" -m scraper.combine "%TMPD%\av_estado.json" "%TMPD%\av_meta.json" --seccion arriendos_v
 git reset -q origin/main
-git add docs/data docs/autos/data docs/venta/data data historico
+git add docs/data docs/autos/data docs/venta/data docs/arriendos-v/data data historico
 git diff --cached --quiet
 if not errorlevel 1 (
   echo Sin cambios en los avisos.

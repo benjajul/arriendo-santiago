@@ -1,4 +1,4 @@
-name: Scraping semanal (arriendos, venta y autos)
+name: Scraping semanal (arriendos, venta, arriendos V Región y autos)
 
 on:
   schedule:
@@ -74,6 +74,12 @@ jobs:
           # Chilepropiedades sí deja leer a GitHub (con Crawl-delay 2). Portal Inmobiliario y Yapo: tu computador.
           python -m scraper.run --seccion venta --sources chilepropiedades --listing-minutes 150 --detail-minutes 20 --max-details 400
 
+      - name: Scraping de arriendos V Región
+        if: ${{ !inputs.sources && !inputs.snapshot }}
+        continue-on-error: true
+        run: |
+          python -m scraper.run --seccion arriendos_v --sources chilepropiedades --listing-minutes 60 --detail-minutes 15 --max-details 300
+
       - name: Scraping de autos
         if: ${{ !inputs.sources || inputs.autos }}
         continue-on-error: true   # si un portal de autos falla, igual se publican los arriendos
@@ -120,8 +126,14 @@ jobs:
             if [ -f data/venta_ultima_corrida.json ]; then
               python -m scraper.combine /tmp/venta_estado.json /tmp/venta_meta.json --seccion venta
             fi
+            echo "[]" > /tmp/av_estado.json; echo "{}" > /tmp/av_meta.json
+            git show origin/main:data/arriendos_v_estado.json > /tmp/av_estado.json 2>/dev/null || true
+            git show origin/main:docs/arriendos-v/data/meta.json > /tmp/av_meta.json 2>/dev/null || true
+            if [ -f data/arriendos_v_ultima_corrida.json ]; then
+              python -m scraper.combine /tmp/av_estado.json /tmp/av_meta.json --seccion arriendos_v
+            fi
             git reset -q origin/main
-            git add docs/data docs/autos/data docs/venta/data data historico
+            git add docs/data docs/autos/data docs/venta/data docs/arriendos-v/data data historico
             if git diff --cached --quiet; then echo "Sin cambios"; exit 0; fi
             git commit -q -m "datos: actualización $(date -u +%F)"
             if git push -q origin HEAD:main; then exit 0; fi

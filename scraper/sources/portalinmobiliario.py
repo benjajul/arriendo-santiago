@@ -48,6 +48,9 @@ class PortalInmobiliario(Source):
     base_url = "https://www.portalinmobiliario.com"
     detail_link_re = re.compile(r"portalinmobiliario\.com/MLC-?\d+")
     detail_budget_s = 70 * 60   # minutos de fichas por corrida (las siguientes completan el resto)
+    # Desde dic-2026 bloquea si se le pide rápido (5.060 avisos en vez de 14.000 el 27-dic):
+    # entre página y página se esperan 6 a 11 segundos.
+    pacing = (6.0, 11.0)
     max_pages = MAX_PAGES
 
     def search_streams(self):

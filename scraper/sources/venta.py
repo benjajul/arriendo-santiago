@@ -31,6 +31,11 @@ from .yapo import Yapo
 TIPOS = {"departamento": "apartamentos", "casa": "casas"}
 
 
+def semana_par() -> bool:
+    """Portal Inmobiliario bloquea si se le pide mucho: venta y arriendos V Región se turnan."""
+    return date.today().isocalendar()[1] % 2 == 0
+
+
 def rotar(streams: list) -> list:
     """Empieza cada semana por una búsqueda distinta (el tiempo máximo corta las últimas)."""
     if not streams:
@@ -123,6 +128,14 @@ class ChilepropiedadesVenta(Chilepropiedades):
 
 class PortalInmobiliarioVenta(PortalInmobiliario):
     max_pages = 42
+
+    def run(self):
+        if semana_par():
+            self.listings_complete = False
+            self.turno = "le toca la próxima semana (se turna con arriendos V Región para no recargar el portal)"
+            return []
+        return super().run()
+
     listing_budget_s = 90 * 60
     detail_budget_s = 30 * 60
     # departamentos: comunas con edificios; casas: todas las comunas de las dos regiones

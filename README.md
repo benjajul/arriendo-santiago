@@ -468,7 +468,7 @@ pasar a `"activa"` aparece en el inicio con su conteo y en el menú de todas las
 |---|---|---|---|
 | 1 ✅ | Inicio + estructura + base histórica v2 | | |
 | 2 ✅ | Venta de viviendas | casas y departamentos, RM y V Región; precio en UF y pesos, UF/m² | Portal Inmobiliario (`/venta/`), Yapo, Chilepropiedades |
-| 3 | Arriendos V Región | piezas, departamentos y casas: Valparaíso, Viña, Concón, Quilpué, Villa Alemana | mismos portales, región de Valparaíso |
+| 3 ✅ | Arriendos V Región | piezas, departamentos y casas: Valparaíso, Viña, Concón, Quilpué, Villa Alemana | mismos portales, región de Valparaíso |
 | 4 | Terrenos | sitios, parcelas y lotes, RM y V Región; precio por m² y por hectárea | Portal Inmobiliario (`/venta/terreno/`), Yapo, Chilepropiedades |
 | 5 | Vacaciones | cabañas, casas y departamentos por temporada, litoral central (Concón a Pichilemu) | avisos de "arriendo de temporada" de los mismos portales |
 | 6 | Bicicletas | nuevas y usadas (ruta, montaña, urbanas, eléctricas), RM y V Región; marca, aro, talla, material, cambios | Yapo (bicicletas), Mercado Libre, tiendas con catálogo propio que lo permitan |
@@ -503,3 +503,26 @@ de los filtros de arriendos.
 - **Página.** `docs/venta/index.html` usa el mismo `arriendos/app.js` con `window.SECCION = { venta: true, … }`:
   presupuesto en UF, filtros de tipo y región, "más bajo para su comuna" por comuna, tipo y dormitorios.
 - **Correr:** `python -m scraper.run --seccion venta` (o `--sources yapo --max-pages 2` para probar).
+
+## 9. Arriendos V Región (`/arriendos-v/`, desde el 29-dic-2026)
+
+Piezas, departamentos y casas en arriendo en la región de Valparaíso, con el mismo buscador de arriendos
+(`docs/arriendos-v/index.html` usa `arriendos/app.js` con `window.SECCION = { id: "arriendos_v", tipos: true, sinMetro: true, centro: […] }`):
+filtro y chips de tipo, sin filtros de metro, mapa centrado en Valparaíso y Viña.
+
+- **Portales** (`scraper/sources/arriendos_v.py`), revisados el 29-dic-2026:
+  - Yapo: `/bienes-raices-alquiler-<apartamentos|casas|cuartos>/valparaiso` (unos 1.660 deptos, 670 casas y 290 piezas). Una pieza cuenta como 1 dormitorio.
+  - Chilepropiedades: `/propiedades/arriendo-mensual/<departamento|casa>/v-region-de-valparaiso/<n>` (no tiene categoría de piezas). Corre en GitHub.
+  - Portal Inmobiliario: `/arriendo/<departamento|casa>/<comuna>-valparaiso`, desde tu computador.
+- **Portal Inmobiliario se turna.** Bloqueó el 27-dic (5.060 avisos leídos de unos 14.000), así que ahora va más lento
+  (`pacing = (6, 11)` segundos entre páginas, espera de 2 minutos y ritmo 1,5 veces más lento tras cada 403) y lee una sección por semana:
+  semanas ISO impares la venta, semanas pares los arriendos V Región. La semana que no le toca, la corrida queda como incompleta
+  para ese portal y el histórico no da sus avisos por retirados.
+- **Datos:** `docs/arriendos-v/data/`, estado `data/arriendos_v_estado.json`, histórico con el nombre `arriendos_v`.
+- **Correr:** `python -m scraper.run --seccion arriendos_v` (o `--sources yapo --max-pages 2` para probar).
+
+## 10. Tarea semanal en Windows
+
+`programar_semanal.bat` (usa `programar_semanal.ps1`) crea la tarea "Arriendo Santiago": lunes 09:00, y si a esa hora el computador
+estaba apagado, dormido o sin sesión, corre apenas vuelvas a entrar. Despierta al computador de la suspensión y no se corta con batería.
+Deja en `tarea_diagnostico.txt` cómo estaba la tarea antes y después, la última corrida y su resultado.

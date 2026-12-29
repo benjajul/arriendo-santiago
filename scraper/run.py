@@ -17,6 +17,7 @@ Uso:
 from __future__ import annotations
 
 import argparse
+from urllib.parse import urlparse
 import json
 import logging
 from datetime import date, datetime, timezone
@@ -26,6 +27,7 @@ from . import metro, normalize
 from .http import PoliteClient
 from .normalize import _UF_CACHE, REGION_DE_COMUNA, uf_value
 from .sources import SOURCES
+from .sources.arriendos_v import ARRIENDOS_V_SOURCES
 from .sources.venta import VENTA_SOURCES
 
 log = logging.getLogger("scraper")
@@ -42,6 +44,9 @@ SECCIONES = {
                   "last_run": ROOT / "data" / "ultima_corrida.json", "sources": SOURCES, "regiones": {"RM"}},
     "venta": {"data": ROOT / "docs" / "venta" / "data", "state": ROOT / "data" / "venta_estado.json",
               "last_run": ROOT / "data" / "venta_ultima_corrida.json", "sources": VENTA_SOURCES, "regiones": {"RM", "V"}},
+    "arriendos_v": {"data": ROOT / "docs" / "arriendos-v" / "data", "state": ROOT / "data" / "arriendos_v_estado.json",
+                    "last_run": ROOT / "data" / "arriendos_v_ultima_corrida.json", "sources": ARRIENDOS_V_SOURCES,
+                    "regiones": {"V"}},
 }
 SECCION = "arriendos"
 ACTIVE_SOURCES = SOURCES
@@ -55,7 +60,7 @@ def configurar(nombre: str) -> None:
     DATA_DIR, STATE, LAST_RUN = cfg["data"], cfg["state"], cfg["last_run"]
     LISTINGS, META = DATA_DIR / "listings.json", DATA_DIR / "meta.json"
     normalize.REGIONES = set(cfg["regiones"])
-    if nombre == "venta":  # en venta importan el tipo (casa o depto) y el terreno de las casas
+    if nombre in ("venta", "arriendos_v"):  # importan el tipo (casa, depto, pieza) y el terreno de las casas
         NOT_STORED.difference_update({"property_type", "area_total_m2"})
     else:
         NOT_STORED.update({"property_type", "area_total_m2"})
@@ -279,6 +284,8 @@ def main(argv=None):
         cls = ACTIVE_SOURCES[name]
         known = {k for k, v in previous.items() if v["source"] == name and v.get("detail_fetched")}
         src = cls(client, known=known)
+        if getattr(cls, "pacing", None):   # portales que piden ir más lento
+            client.host_delay[urlparse(cls.base_url).netloc] = cls.pacing
         if args.max_pages:
             src.max_pages = args.max_pages
         if args.max_details is not None:
@@ -295,6 +302,10 @@ def main(argv=None):
             log.exception("[%s] falló: %s", name, e)
             report[name] = {"ok": False, "label": cls.label, "error": str(e)[:300]}
             continue
+        if getattr(src, "turno", None) and not items:
+            # semana que no le toca (Portal Inmobiliario se turna): sus avisos y su último reporte quedan como estaban
+            log.info("[%s] %s", name, src.turno)
+            continue
         items = [it for it in items if (it.comuna or it.lat is not None) and it.price]  # RM y con precio
         fresh.extend(it.to_dict() for it in items)
         prev_active = sum(1 for v in previous.values() if v["source"] == name and v.get("active", True))
@@ -305,7 +316,7 @@ def main(argv=None):
         if not ok:
             log.warning("[%s] el portal no entregó avisos: probablemente bloquea esta conexión "
                         "(pasa con los servidores de GitHub; corre actualizar_datos.bat en tu computador)", name)
-        report[name] = {"ok": ok, "label": src.label, "listings": len(items), "complete": src.listings_complete,
+        report[name] = {"ok": ok, "label": src.label, "listings": len(items), "complete": src.listings_complete, "turno": getattr(src, "turno", None),
                         "with_detail": sum(1 for it in items if it.detail_fetched or it.key in known),
                         "date": today, **{k: client.stats[k] - before[k] for k in client.stats}}
         log.info("[%s] %s avisos", name, len(items))
