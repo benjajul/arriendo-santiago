@@ -6,6 +6,7 @@ REM   - arriendos: Portal Inmobiliario y Yapo
 REM   - autos: Yapo, Mercado Libre, Chileautos y automotoras
 REM   - venta de viviendas: Portal Inmobiliario y Yapo
 REM   - arriendos V Region: Portal Inmobiliario y Yapo
+REM   - terrenos: Yapo (Chilepropiedades lo lee GitHub)
 REM   Portal Inmobiliario se turna: semanas impares venta, semanas pares arriendos V Region.
 REM  y los publica en la pagina.
 REM
@@ -71,6 +72,11 @@ echo Leyendo arriendos de la V Region (Portal Inmobiliario y Yapo). Tarda entre 
 if errorlevel 1 echo Aviso: hubo un problema con los arriendos de la V Region; se publica lo demas igual.
 
 echo.
+echo Leyendo terrenos y parcelas (Yapo). Tarda alrededor de 1 hora.
+"%VPY%" -m scraper.run --seccion terrenos --sources yapo --listing-minutes 60 --detail-minutes 10
+if errorlevel 1 echo Aviso: hubo un problema con los terrenos; se publica lo demas igual.
+
+echo.
 echo Juntando con los datos que ya estan en GitHub...
 set /a INTENTO=0
 :subir
@@ -98,8 +104,13 @@ echo {}> "%TMPD%\av_meta.json"
 git show origin/main:data/arriendos_v_estado.json > "%TMPD%\av_estado.json" 2>nul
 git show origin/main:docs/arriendos-v/data/meta.json > "%TMPD%\av_meta.json" 2>nul
 if exist "data\arriendos_v_ultima_corrida.json" "%VPY%" -m scraper.combine "%TMPD%\av_estado.json" "%TMPD%\av_meta.json" --seccion arriendos_v
+echo []> "%TMPD%\te_estado.json"
+echo {}> "%TMPD%\te_meta.json"
+git show origin/main:data/terrenos_estado.json > "%TMPD%\te_estado.json" 2>nul
+git show origin/main:docs/terrenos/data/meta.json > "%TMPD%\te_meta.json" 2>nul
+if exist "data\terrenos_ultima_corrida.json" "%VPY%" -m scraper.combine "%TMPD%\te_estado.json" "%TMPD%\te_meta.json" --seccion terrenos
 git reset -q origin/main
-git add docs/data docs/autos/data docs/venta/data docs/arriendos-v/data data historico
+git add docs/data docs/autos/data docs/venta/data docs/arriendos-v/data docs/terrenos/data data historico
 git diff --cached --quiet
 if not errorlevel 1 (
   echo Sin cambios en los avisos.

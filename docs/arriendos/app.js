@@ -8,6 +8,10 @@ const fmt = new Intl.NumberFormat("es-CL");
 // La misma página sirve para varias secciones (arriendos, venta…): cada index.html define window.SECCION
 const CFG = Object.assign({ id: "arriendos", data: "../data/", venta: false, unidad: ["departamento", "departamentos"] }, window.SECCION || {});
 const VENTA = !!CFG.venta;
+const TERRENOS = !!CFG.terrenos;   // la superficie que importa es la del terreno, no la útil
+const sup = (d) => (TERRENOS ? d.area_total_m2 : d.area_useful_m2);
+const TIPOS = Array.isArray(CFG.tipos) ? CFG.tipos : CFG.tipos ? [["departamento", "Departamentos"], ["casa", "Casas"], ["pieza", "Piezas"]] : null;
+const TIPO1 = { departamento: "Depto.", casa: "Casa", pieza: "Pieza", sitio: "Sitio", parcela: "Parcela", terreno: "Terreno" };
 let UF = 0;   // UF del día de la actualización (meta.json)
 const PAGE = 48;
 const DEFAULT_METRO_RADIUS = 1000;  // radio si se eligen líneas/estaciones sin distancia
@@ -38,7 +42,7 @@ const MAPF = {
   bounds: null,       // [[s, w], [n, e]] del mapa cuando inView
   colorBy: "price",   // simbología de los avisos en el mapa
   hidden: new Set(),  // clases de la leyenda ocultas en el mapa
-  stations: true,     // mostrar estaciones de metro
+  stations: !CFG.sinMetro,   // mostrar estaciones de metro (no en secciones fuera de Santiago o sin metro)
   cluster: true,      // agrupar puntos cercanos (con color según el precio de la mayoría)
 };
 const sel = { comunas: new Set(), lines: new Set(), stations: new Set() };
@@ -129,8 +133,10 @@ function loadFailed() {
 // Mediana de arriendo por comuna y dormitorios: base del orden "más bajo para su comuna"
 function precomputeZones() {
   const g = {};
-  const zk = (d) => `${d.comuna}|${VENTA ? d.property_type : ""}|${d.bedrooms}`;
-  for (const d of ALL) if (d.comuna && d.bedrooms != null && !d.project_units) (g[zk(d)] ||= []).push(d.price_clp);
+  const zk = (d) => (TERRENOS ? `${d.comuna}|${d.property_type}` : `${d.comuna}|${VENTA ? d.property_type : ""}|${d.bedrooms}`);
+  const zv = (d) => (TERRENOS ? d.price_clp / d.area_total_m2 : d.price_clp);
+  const usable = (d) => d.comuna && !d.project_units && (TERRENOS ? d.area_total_m2 > 0 : d.bedrooms != null);
+  for (const d of ALL) if (usable(d)) (g[zk(d)] ||= []).push(zv(d));
   const med = {};
   for (const [k, v] of Object.entries(g)) {
     if (v.length < ZONE_MIN) continue;
@@ -139,11 +145,16 @@ function precomputeZones() {
   }
   for (const d of ALL) {
     const m = med[zk(d)];
-    if (m && !d.project_units) { d._zmed = m[0]; d._zn = m[1]; d._zr = d.price_clp / m[0] - 1;
+    if (m && usable(d)) { d._zmed = m[0]; d._zn = m[1]; d._zr = zv(d) / m[0] - 1;
       if (d._zr < -0.6) d._zr = null; }   // más de 60 % bajo: casi siempre error del aviso (estacionamiento, bodega, precio diario)
   }
 }
-const zoneLabel = (d) => `${VENTA && d.property_type ? d.property_type + "s " : ""}${d.bedrooms === 0 ? "estudios" : `${d.bedrooms}D`} en ${d.comuna}`;
+const zoneLabel = (d) => (TERRENOS ? `${d.property_type}s en ${d.comuna} (por m²)`
+  : `${VENTA && d.property_type ? d.property_type + "s " : ""}${d.bedrooms === 0 ? "estudios" : `${d.bedrooms}D`} en ${d.comuna}`);
+// superficie de un terreno: en hectáreas desde 1 ha
+const supTxt = (m2) => (m2 >= 10_000 ? `${fmt.format(Math.round(m2 / 1000) / 10)} ha` : `${fmt.format(Math.round(m2))} m²`);
+// UF por m² en un terreno rural puede ser menos de 1: se muestran decimales
+const ufM2 = (clpM2) => { const v = clpM2 / UF; return `UF ${v < 10 ? v.toLocaleString("es-CL", { maximumFractionDigits: v < 1 ? 2 : 1 }) : fmt.format(Math.round(v))}`; };
 
 function showMeta(meta) {
   if (!meta) return;
@@ -390,7 +401,7 @@ function apply() {
     if (f.pmax != null && p > f.pmax) return false;
     if (f.bed != null && !ok(d.bedrooms, (v) => v >= f.bed)) return false;
     if (f.bath != null && !ok(d.bathrooms, (v) => v >= f.bath)) return false;
-    if (f.m2 != null && !ok(d.area_useful_m2, (v) => v >= f.m2)) return false;
+    if (f.m2 != null && !ok(sup(d), (v) => v >= f.m2)) return false;
     if (f.floor != null && !ok(d.floor, (v) => v >= f.floor)) return false;
     for (const b of f.bools) {
       const v = has[b](d);
@@ -415,8 +426,8 @@ function apply() {
   const metroDist = (d) => (d._m || d._near)?.dist ?? Infinity;
   const key = {
     price: (d) => total(d, f), "-price": (d) => -total(d, f),
-    ppm2: (d) => (d.area_useful_m2 ? total(d, f) / d.area_useful_m2 : Infinity),
-    "-area": (d) => -(d.area_useful_m2 || 0),
+    ppm2: (d) => (sup(d) ? total(d, f) / sup(d) : Infinity),
+    "-area": (d) => -(sup(d) || 0),
     metro: metroDist,
     zona: (d) => d._zr ?? Infinity,
     ref: (d) => d._ref ?? Infinity,
@@ -453,11 +464,11 @@ function renderActiveChips(f, radius, picked) {
   if (f.q) add(`"${$("#f-q").value.trim()}"`, "q");
   sel.comunas.forEach((c) => add(c, "comuna", c));
   if (f.pmin != null || f.pmax != null) add(`${f.pmin != null ? "desde " + pmoney(f.pmin) : ""}${f.pmin != null && f.pmax != null ? " " : ""}${f.pmax != null ? "hasta " + pmoney(f.pmax) : ""}`, "price");
-  if (f.tipo) add({ casa: "Casas", pieza: "Piezas" }[f.tipo] || "Departamentos", "tipo");
+  if (f.tipo) add((TIPOS || []).find(([v]) => v === f.tipo)?.[1] || { casa: "Casas", pieza: "Piezas" }[f.tipo] || "Departamentos", "tipo");
   if (f.region) add(f.region === "V" ? "V Región" : "Región Metropolitana", "region");
   if (f.bed != null) add(f.bed === 0 ? "Estudio o más" : `${f.bed}+ dormitorios`, "bed");
   if (f.bath != null) add(`${f.bath}+ baños`, "bath");
-  if (f.m2 != null) add(`${f.m2}+ m²`, "m2");
+  if (f.m2 != null) add(`${fmt.format(f.m2)}+ m²`, "m2");
   if (f.floor != null) add(`piso ${f.floor} o más`, "floor");
   if (radius != null) add(`metro a ${distTxt(radius)}${f.metroDist == null ? " (por defecto)" : ""}`, "metroDist");
   sel.lines.forEach((l) => add(`Línea ${l.replace("L", "")}`, "line", l));
@@ -601,8 +612,10 @@ function card(d) {
   const uf = VENTA ? `<span class="uf">${d.currency === "UF" ? "≈ " : ""}${money(d.price_clp)}</span>`
     : d.currency === "UF" ? `<span class="uf">UF ${fmt.format(d.price)}</span>` : "";
   const shownPrice = total(d, f);
-  const ppm = d.area_useful_m2 ? d.price_clp / d.area_useful_m2 : null;
-  const costs = VENTA
+  const ppm = sup(d) ? d.price_clp / sup(d) : null;
+  const costs = TERRENOS
+    ? (ppm && UF ? `${ufM2(ppm)} por m²${d.area_total_m2 >= 10_000 ? ` · ${ufTxt(ppm * 10_000)} por hectárea` : ""}` : "Superficie no informada")
+    : VENTA
     ? [ppm && UF ? `UF ${fmt.format(Math.round(ppm / UF))} por m² útil` : null,
        gcv ? `gastos comunes ${money(gcv)}` : null].filter(Boolean).join(" · ") || `Superficie y gastos comunes: ${NI.toLowerCase()}`
     : gcv
@@ -617,6 +630,9 @@ function card(d) {
     ? `<span>${Math.round(d.area_useful_m2)}<em>m² útiles${d.area_total_m2 && Math.round(d.area_total_m2) !== Math.round(d.area_useful_m2) ? ` · ${Math.round(d.area_total_m2)} totales` : ""}</em></span>`
     : d.area_total_m2 != null ? `<span>${Math.round(d.area_total_m2)}<em>m² totales</em></span>` : spec(null, "m² útiles");
   const bed = d.bedrooms === 0 ? "Estudio" : d.bedrooms;
+  const specs = TERRENOS
+    ? `${d.area_total_m2 ? `<span>${supTxt(d.area_total_m2)}<em>de terreno</em></span>` : spec(null, "de terreno")}${d.area_useful_m2 ? `<span>${Math.round(d.area_useful_m2)}<em>m² construidos</em></span>` : ""}${d.bedrooms ? spec(d.bedrooms, "dorm.") : ""}`
+    : `${spec(bed, "dorm.")}${spec(d.bathrooms, "baños")}${m2}${d.floor != null ? `<span><em>Piso</em>${esc(d.floor)}</span>` : `<span><em>Piso</em><span class="unk">${NI.toLowerCase()}</span></span>`}`;
   const others = (d.also_in || []).map((o) => `<a href="${esc(o.url)}" target="_blank" rel="noopener">${esc(srcName(o.source))}</a>`).join(", ");
   const place = [d.address, d.comuna && !(d.address || "").includes(d.comuna) ? d.comuna : null].filter(Boolean);
   const inCmp = COMPARE.has(d.url);
@@ -626,7 +642,7 @@ function card(d) {
   return `<article class="card" data-url="${esc(d.url)}">
     <button type="button" class="fav" data-fav="${esc(d.url)}" aria-pressed="${fav}" aria-label="${fav ? "Quitar de guardados" : "Guardar"}: ${esc(d.title)}" title="${fav ? "Quitar de guardados" : "Guardar"}">${ICON_HEART}</button>
     <a class="photo" href="${esc(d.url)}" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true">
-      <span class="noimg">${ICON_HOME}</span>${img}${fresh ? '<span class="tag new" title="Apareció por primera vez en la última actualización (no es la fecha de publicación del portal)">Nuevo en la base</span>' : d.project_units ? '<span class="tag">Edificio</span>' : VENTA && d.property_type ? `<span class="tag">${d.property_type === "casa" ? "Casa" : "Depto."}</span>` : ""}
+      <span class="noimg">${ICON_HOME}</span>${img}${fresh ? '<span class="tag new" title="Apareció por primera vez en la última actualización (no es la fecha de publicación del portal)">Nuevo en la base</span>' : d.project_units ? '<span class="tag">Edificio</span>' : (VENTA || TIPOS) && d.property_type ? `<span class="tag">${TIPO1[d.property_type] || esc(d.property_type)}</span>` : ""}
     </a>
     <div class="card-body">
       <div class="price">${d.project_units ? '<span class="pre">Desde</span>' : ""}<strong>${VENTA ? priceTxt(d) : money(shownPrice)}</strong>${f.gc && gcv ? '<span class="pre">total mensual</span>' : f.gc ? '<span class="pre">total parcial</span>' : ""}${uf}</div>
@@ -636,14 +652,14 @@ function card(d) {
       <div class="addr">${place.length ? esc(place.join(", ")) : esc(d.comuna || "")} ${loc}</div>
       ${metroHtml(d)}
       ${d._ref != null ? `<div class="ref-dist">a ${distTxt(d._ref)} de tu punto</div>` : ""}
-      <div class="specs">${spec(bed, "dorm.")}${spec(d.bathrooms, "baños")}${m2}${d.floor != null ? `<span><em>Piso</em>${esc(d.floor)}</span>` : `<span><em>Piso</em><span class="unk">${NI.toLowerCase()}</span></span>`}</div>
+      <div class="specs">${specs}</div>
       ${featList(d)}
       <div class="card-foot">
         <div class="actions">
           <a class="btn outline" href="${esc(d.url)}" target="_blank" rel="noopener">Ver aviso original ${ICON_EXT}<span class="sr-only"> en ${esc(srcName(d.source))} (se abre en otra pestaña)</span></a>
           <label class="cmp" title="Comparar hasta 3 avisos"><input type="checkbox" value="${esc(d.url)}" ${inCmp ? "checked" : ""}> Comparar</label>
         </div>
-        <div class="src">En ${esc(srcName(d.source))}${others ? `. Podría ser el mismo ${VENTA ? "aviso" : "departamento"} en ${others}` : ""}</div>
+        <div class="src">En ${esc(srcName(d.source))}${others ? `. Podría ser el mismo ${VENTA || TIPOS ? "aviso" : "departamento"} en ${others}` : ""}</div>
       </div>
     </div>
   </article>`;
@@ -777,9 +793,10 @@ function openCompare() {
     ["Comuna", (d) => esc(d.comuna || NI)],
     ["Dormitorios", (d) => (d.bedrooms == null ? NI : d.bedrooms === 0 ? "Estudio" : d.bedrooms)],
     ["Baños", (d) => d.bathrooms ?? NI],
-    ["m² útiles", (d) => (d.area_useful_m2 ? Math.round(d.area_useful_m2) : NI), (d) => d.area_useful_m2 ?? null, false],
+    ...(TERRENOS ? [["Terreno", (d) => (d.area_total_m2 ? supTxt(d.area_total_m2) : NI), (d) => d.area_total_m2 ?? null, false]]
+      : [["m² útiles", (d) => (d.area_useful_m2 ? Math.round(d.area_useful_m2) : NI), (d) => d.area_useful_m2 ?? null, false]]),
     ["m² totales", (d) => (d.area_total_m2 ? Math.round(d.area_total_m2) : NI), (d) => d.area_total_m2 ?? null, false],
-    ["Precio por m²", (d) => (d.area_useful_m2 ? pmoney(d.price_clp / d.area_useful_m2) : NI), (d) => (d.area_useful_m2 ? d.price_clp / d.area_useful_m2 : null)],
+    ["Precio por m²", (d) => (sup(d) ? (TERRENOS && UF ? ufM2(d.price_clp / sup(d)) : pmoney(d.price_clp / sup(d))) : NI), (d) => (sup(d) ? d.price_clp / sup(d) : null)],
     ["Piso", (d) => d.floor ?? NI],
     ["Metro", (d) => metroHtml(d) || NI, near],
     ["Equipamiento", (d) => featList(d).replace(/<\/?div[^>]*>/g, "") || NI],
@@ -800,7 +817,7 @@ const CAT_PALETTE = ["#1f4fd1", "#e8590c", "#2b8a3e", "#ae3ec9", "#c92a2a"];
 const NO_DATA = "#9aa5b1";
 const COLOR_BY = {
   price: { label: "Precio", value: (d) => total(d, CUR), fmt: (v) => pmoney(v), step: VENTA ? 20_000_000 : 50000 },
-  ppm2: { label: "Precio por m²", value: (d) => (d.area_useful_m2 ? total(d, CUR) / d.area_useful_m2 : null), fmt: (v) => pmoney(v), step: VENTA ? 200_000 : 1000 },
+  ppm2: { label: "Precio por m²", value: (d) => (sup(d) ? total(d, CUR) / sup(d) : null), fmt: (v) => (TERRENOS && UF ? ufM2(v) : pmoney(v)), step: TERRENOS ? 20_000 : VENTA ? 200_000 : 1000 },
   gc: { label: "Gastos comunes", value: (d) => d.common_expenses_clp ?? null, fmt: money, step: 10000 },
   bedrooms: { label: "Dormitorios", cat: (d) => (d.bedrooms == null ? null : d.bedrooms >= 4 ? "4+" : String(d.bedrooms)),
     names: { 0: "Estudio", 1: "1 dorm.", 2: "2 dorm.", 3: "3 dorm.", "4+": "4 o más" }, order: ["0", "1", "2", "3", "4+"] },
@@ -991,7 +1008,8 @@ function popupHtml(d) {
     <strong class="pop-price">${d.project_units ? "Desde " : ""}${VENTA ? priceTxt(d) : money(d.price_clp)}</strong>
     <div class="pop-gc">${VENTA ? (gcv ? `Gastos comunes ${money(gcv)}` : "") : gcv ? `+ ${money(gcv)} gastos comunes = <b>${money(d.price_clp + gcv)}</b>` : "Gastos comunes no informados"}</div>
     <div class="pop-title">${esc(d.title)}</div>
-    <div class="pop-specs">${d.bedrooms === 0 ? "Estudio" : (d.bedrooms ?? "?") + " dorm."}, ${d.bathrooms ?? "?"} baños, ${d.area_useful_m2 ? Math.round(d.area_useful_m2) + " m²" : "? m²"}${d.floor != null ? `, piso ${d.floor}` : ""}</div>
+    <div class="pop-specs">${TERRENOS ? `${TIPO1[d.property_type] || ""}, ${d.area_total_m2 ? supTxt(d.area_total_m2) : "superficie no informada"}${d.area_total_m2 && UF ? ` · ${ufM2(d.price_clp / d.area_total_m2)}/m²` : ""}`
+      : `${d.bedrooms === 0 ? "Estudio" : (d.bedrooms ?? "?") + " dorm."}, ${d.bathrooms ?? "?"} baños, ${d.area_useful_m2 ? Math.round(d.area_useful_m2) + " m²" : "? m²"}${d.floor != null ? `, piso ${d.floor}` : ""}`}</div>
     ${metroHtml(d)}${d._ref != null ? `<div class="metro">a ${distTxt(d._ref)} de tu punto</div>` : ""}
     <a class="btn primary" href="${esc(d.url)}" target="_blank" rel="noopener">Ver aviso en ${esc(srcName(d.source))} ${ICON_EXT}</a></div>`;
 }
@@ -1030,7 +1048,7 @@ function renderMap() {
     if (MAPF.hidden.has(c.id)) continue;
     shownOnMap++;
     const mk = L.circleMarker([d.lat, d.lon], { radius: 7, color: "#fff", weight: 1.5, fillColor: c.color, fillOpacity: 0.92 })
-      .bindTooltip(`${VENTA ? priceTxt(d) : money(total(d, f))}${d.bedrooms != null ? ` · ${d.bedrooms === 0 ? "estudio" : d.bedrooms + "D"}` : ""}`, { direction: "top", offset: [0, -6] })
+      .bindTooltip(`${VENTA ? priceTxt(d) : money(total(d, f))}${TERRENOS ? (d.area_total_m2 ? ` · ${supTxt(d.area_total_m2)}` : "") : d.bedrooms != null ? ` · ${d.bedrooms === 0 ? "estudio" : d.bedrooms + "D"}` : ""}`, { direction: "top", offset: [0, -6] })
       .bindPopup(() => popupHtml(d), { maxWidth: 260, minWidth: 220 });
     batch.push(mk);
     MARKERS.set(d.url, mk);
@@ -1094,19 +1112,24 @@ function bindPersonal() {
     { id: "favs", label: "Guardados", activo: () => FLAGS.favs, alternar: () => { FLAGS.favs = !FLAGS.favs; } },
     { id: "nuevos", label: "Nuevos para ti", activo: () => FLAGS.nuevos, alternar: () => { FLAGS.nuevos = !FLAGS.nuevos; } },
     { id: "zona", label: "Bajo la mediana de su comuna", activo: () => FLAGS.zona, alternar: () => { FLAGS.zona = !FLAGS.zona; if (FLAGS.zona) $("#sort").value = "zona"; } },
-    ...(VENTA ? [
+    ...(TERRENOS ? [
+      { id: "uf2000", label: "Hasta UF 2.000", activo: () => digits($("#f-pmax").value) === 2000, alternar: () => set("#f-pmax", digits($("#f-pmax").value) === 2000 ? "" : fmt.format(2000)) },
+      ...TIPOS.map(([v, label]) => ({ id: v, label, activo: () => $("#f-tipo").value === v, alternar: () => set("#f-tipo", $("#f-tipo").value === v ? "" : v) })),
+      { id: "m5000", label: "5.000 m² o más", activo: () => $("#f-m2").value === "5000", alternar: () => set("#f-m2", $("#f-m2").value === "5000" ? "" : "5000") },
+      { id: "v", label: "V Región", activo: () => $("#f-region").value === "V", alternar: () => set("#f-region", $("#f-region").value === "V" ? "" : "V") },
+    ] : VENTA ? [
       { id: "uf4000", label: "Hasta UF 4.000", activo: () => digits($("#f-pmax").value) === 4000, alternar: () => set("#f-pmax", digits($("#f-pmax").value) === 4000 ? "" : fmt.format(4000)) },
       { id: "deptos", label: "Departamentos", activo: () => $("#f-tipo").value === "departamento", alternar: () => set("#f-tipo", $("#f-tipo").value === "departamento" ? "" : "departamento") },
       { id: "casas", label: "Casas", activo: () => $("#f-tipo").value === "casa", alternar: () => set("#f-tipo", $("#f-tipo").value === "casa" ? "" : "casa") },
       { id: "v", label: "V Región", activo: () => $("#f-region").value === "V", alternar: () => set("#f-region", $("#f-region").value === "V" ? "" : "V") },
     ] : [
       { id: "p500", label: "Hasta $500.000", activo: () => digits($("#f-pmax").value) === 500000, alternar: () => set("#f-pmax", digits($("#f-pmax").value) === 500000 ? "" : fmt.format(500000)) },
-      ...(CFG.tipos ? [["departamento", "Departamentos"], ["casa", "Casas"], ["pieza", "Piezas"]].map(([v, label]) => (
+      ...(TIPOS ? TIPOS.map(([v, label]) => (
         { id: v, label, activo: () => $("#f-tipo").value === v, alternar: () => set("#f-tipo", $("#f-tipo").value === v ? "" : v) })) : []),
     ]),
-    { id: "d2", label: "2+ dormitorios", activo: () => $("#f-bed").value === "2", alternar: () => set("#f-bed", $("#f-bed").value === "2" ? "" : "2") },
+    ...(TERRENOS ? [] : [{ id: "d2", label: "2+ dormitorios", activo: () => $("#f-bed").value === "2", alternar: () => set("#f-bed", $("#f-bed").value === "2" ? "" : "2") }]),
     ...(CFG.sinMetro ? [] : [{ id: "metro", label: "Metro a 10 min", activo: () => $("#f-metro-dist").value === "800", alternar: () => set("#f-metro-dist", $("#f-metro-dist").value === "800" ? "" : "800") }]),
-    ...(VENTA ? ["parking", "storage"] : ["terrace", "pets_allowed", "parking"]).map((b) => ({
+    ...(TERRENOS ? [] : VENTA ? ["parking", "storage"] : ["terrace", "pets_allowed", "parking"]).map((b) => ({
       id: b, label: FEATURES[b], activo: () => $(`[data-bool="${b}"]`).checked,
       alternar: () => { const c = $(`[data-bool="${b}"]`); c.checked = !c.checked; },
     })),
@@ -1173,7 +1196,7 @@ function saveHash() {
   else if (WIDE()) p.set("vista", "lista");  // en pantallas anchas la vista por defecto es la dividida
   if (MAPF.colorBy !== "price") p.set("color", MAPF.colorBy);
   if (MAPF.ref) { p.set("punto", `${MAPF.ref.lat},${MAPF.ref.lon}`); p.set("radio", MAPF.refRadius); }
-  if (!MAPF.stations) p.set("estaciones", 0);
+  if (MAPF.stations !== !CFG.sinMetro) p.set("estaciones", MAPF.stations ? 1 : 0);
   for (const [k, v] of Object.entries(FLAGS)) if (v) p.set(k === "favs" ? "guardados" : k === "zona" ? "bajo-zona" : "nuevos", 1);
   if (!MAPF.cluster) p.set("agrupar", 0);
   lastHash = p.toString() ? "#" + p.toString() : "";
@@ -1191,7 +1214,7 @@ function restoreFromHash() {
   if (COLOR_BY[p.get("color")]) MAPF.colorBy = p.get("color");
   if (p.get("radio")) MAPF.refRadius = Number(p.get("radio")) || 2000;
   if (p.get("punto")) { const [lat, lon] = p.get("punto").split(",").map(Number); if (lat && lon) MAPF.ref = { lat, lon }; }
-  MAPF.stations = p.get("estaciones") !== "0";
+  MAPF.stations = p.has("estaciones") ? p.get("estaciones") !== "0" : !CFG.sinMetro;
   MAPF.cluster = p.get("agrupar") !== "0";
   FLAGS.favs = p.get("guardados") === "1"; FLAGS.nuevos = p.get("nuevos") === "1"; FLAGS.zona = p.get("bajo-zona") === "1";
   // abre los grupos plegados que traen filtros activos desde el link

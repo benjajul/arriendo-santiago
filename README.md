@@ -469,7 +469,7 @@ pasar a `"activa"` aparece en el inicio con su conteo y en el menú de todas las
 | 1 ✅ | Inicio + estructura + base histórica v2 | | |
 | 2 ✅ | Venta de viviendas | casas y departamentos, RM y V Región; precio en UF y pesos, UF/m² | Portal Inmobiliario (`/venta/`), Yapo, Chilepropiedades |
 | 3 ✅ | Arriendos V Región | piezas, departamentos y casas: Valparaíso, Viña, Concón, Quilpué, Villa Alemana | mismos portales, región de Valparaíso |
-| 4 | Terrenos | sitios, parcelas y lotes, RM y V Región; precio por m² y por hectárea | Portal Inmobiliario (`/venta/terreno/`), Yapo, Chilepropiedades |
+| 4 ✅ | Terrenos | sitios, parcelas y lotes, RM y V Región; precio por m² y por hectárea | Portal Inmobiliario (`/venta/terreno/`), Yapo, Chilepropiedades |
 | 5 | Vacaciones | cabañas, casas y departamentos por temporada, litoral central (Concón a Pichilemu) | avisos de "arriendo de temporada" de los mismos portales |
 | 6 | Bicicletas | nuevas y usadas (ruta, montaña, urbanas, eléctricas), RM y V Región; marca, aro, talla, material, cambios | Yapo (bicicletas), Mercado Libre, tiendas con catálogo propio que lo permitan |
 
@@ -520,6 +520,21 @@ filtro y chips de tipo, sin filtros de metro, mapa centrado en Valparaíso y Vi�
   para ese portal y el histórico no da sus avisos por retirados.
 - **Datos:** `docs/arriendos-v/data/`, estado `data/arriendos_v_estado.json`, histórico con el nombre `arriendos_v`.
 - **Correr:** `python -m scraper.run --seccion arriendos_v` (o `--sources yapo --max-pages 2` para probar).
+
+## 9b. Terrenos (`/terrenos/`, desde el 29-dic-2026)
+
+Sitios, parcelas y terrenos en venta en la RM y la V Región (`scraper/sources/terrenos.py`, página `docs/terrenos/index.html`
+con `window.SECCION = { terrenos: true, … }`). La superficie que manda es la del terreno (`area_total_m2`): de ahí salen el
+filtro "Superficie desde", el orden por UF/m², la UF por hectárea (desde 1 ha) y la mediana por comuna y tipo, que en terrenos
+compara precio por m².
+
+- **Yapo** (desde tu computador): `/bienes-raices-venta-de-propiedades-lotes-y-terrenos/<region>` (unos 4.000 en la RM y 2.540 en la V)
+  y `...-fincas/<region>` (parcelas con casa). Si la tarjeta trae dos superficies, la primera es lo construido.
+- **Chilepropiedades** (GitHub): `/propiedades/venta/<terreno|parcela|sitio>/<region>/<n>`; "4 ha" se pasa a m².
+- **Tipo:** parcela, sitio o terreno (incluye agrícolas e industriales), según la categoría del portal y el título.
+- **Precios válidos:** UF 100 a UF 2.000.000 (o $2 millones a $80.000 millones); lo de afuera es un error del aviso.
+- Portal Inmobiliario queda para más adelante, para no sumarle carga mientras se turna entre venta y arriendos V Región.
+- **Correr:** `python -m scraper.run --seccion terrenos` (o `--sources yapo --max-pages 2` para probar).
 
 ## 10. Tarea semanal en Windows
 

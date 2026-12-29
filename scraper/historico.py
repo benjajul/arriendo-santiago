@@ -92,6 +92,17 @@ DATASETS = {
         "obs": ["fecha", "key", "source", "comuna", "property_type", "bedrooms", "price", "currency",
                 "price_clp", "common_expenses_clp"],
     },
+    "terrenos": {
+        "state": ROOT / "data" / "terrenos_estado.json",
+        "meta": ROOT / "docs" / "terrenos" / "data" / "meta.json",
+        "avisos": [
+            "key", "source", "url", "title", "property_type", "region", "comuna", "address", "lat", "lon",
+            "area_total_m2", "area_useful_m2", "bedrooms", "bathrooms", "direct_owner", "publisher",
+            "fingerprint", "first_seen", "last_seen",
+        ],
+        "obs": ["fecha", "key", "source", "comuna", "property_type", "area_total_m2", "price", "currency",
+                "price_clp"],
+    },
     "autos": {
         "state": ROOT / "data" / "autos_estado.json",
         "meta": ROOT / "docs" / "autos" / "data" / "meta.json",
@@ -124,6 +135,9 @@ NUCLEO = {
     "venta": {"region": lambda a: {"RM": "Metropolitana", "V": "Valparaíso"}.get(a.get("region", ""), ""),
               "comuna": "comuna", "tipo": "property_type", "superficie_m2": "area_useful_m2",
               "segmento": lambda a: " ".join(x for x in (a.get("property_type", ""), _dorm(a)) if x)},
+    "terrenos": {"region": lambda a: {"RM": "Metropolitana", "V": "Valparaíso"}.get(a.get("region", ""), ""),
+                 "comuna": "comuna", "tipo": "property_type", "superficie_m2": "area_total_m2",
+                 "segmento": "property_type"},
     "autos": {"region": "region", "comuna": "city", "tipo": "body", "superficie_m2": None,
               "segmento": lambda a: " ".join(x for x in (a.get("brand", ""), a.get("model", "")) if x)},
 }
