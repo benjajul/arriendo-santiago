@@ -29,6 +29,7 @@ from .normalize import _UF_CACHE, REGION_DE_COMUNA, uf_value
 from .sources import SOURCES
 from .sources.arriendos_v import ARRIENDOS_V_SOURCES
 from .sources.terrenos import TERRENOS_SOURCES
+from .sources.vacaciones import VACACIONES_SOURCES
 from .sources.venta import VENTA_SOURCES
 
 log = logging.getLogger("scraper")
@@ -51,6 +52,9 @@ SECCIONES = {
     "terrenos": {"data": ROOT / "docs" / "terrenos" / "data", "state": ROOT / "data" / "terrenos_estado.json",
                  "last_run": ROOT / "data" / "terrenos_ultima_corrida.json", "sources": TERRENOS_SOURCES,
                  "regiones": {"RM", "V"}},
+    "vacaciones": {"data": ROOT / "docs" / "vacaciones" / "data", "state": ROOT / "data" / "vacaciones_estado.json",
+                   "last_run": ROOT / "data" / "vacaciones_ultima_corrida.json", "sources": VACACIONES_SOURCES,
+                   "regiones": {"V", "VI"}},
 }
 SECCION = "arriendos"
 ACTIVE_SOURCES = SOURCES
@@ -64,7 +68,7 @@ def configurar(nombre: str) -> None:
     DATA_DIR, STATE, LAST_RUN = cfg["data"], cfg["state"], cfg["last_run"]
     LISTINGS, META = DATA_DIR / "listings.json", DATA_DIR / "meta.json"
     normalize.REGIONES = set(cfg["regiones"])
-    if nombre in ("venta", "arriendos_v", "terrenos"):  # importan el tipo (casa, depto, pieza) y el terreno de las casas
+    if nombre in ("venta", "arriendos_v", "terrenos", "vacaciones"):  # importan el tipo (casa, depto, pieza) y el terreno de las casas
         NOT_STORED.difference_update({"property_type", "area_total_m2"})
     else:
         NOT_STORED.update({"property_type", "area_total_m2"})
@@ -216,10 +220,24 @@ def fix_price_terreno(d: dict) -> None:
         d["price"] = d["price_clp"] = None
 
 
+def fix_price_vacaciones(d: dict) -> None:
+    """Por noche: de $8.000 a $3 millones; por semana o mes, hasta $30 millones."""
+    p, cur = d.get("price"), d.get("currency") or "CLP"
+    if not p:
+        return
+    if cur == "UF":
+        if not (0.3 <= p <= 800):
+            d["price"] = d["price_clp"] = None
+        return
+    tope = 3_000_000 if d.get("price_period", "noche") == "noche" else 30_000_000
+    if not (8_000 <= p <= tope):
+        d["price"] = d["price_clp"] = None
+
+
 def reprice_uf(items: list[dict], uf: float) -> None:
     """Corrige precios y pasa los avisos en UF a pesos con la UF del día."""
     for d in items:
-        {"venta": fix_price_venta, "terrenos": fix_price_terreno}.get(SECCION, fix_price)(d)
+        {"venta": fix_price_venta, "terrenos": fix_price_terreno, "vacaciones": fix_price_vacaciones}.get(SECCION, fix_price)(d)
         if d.get("price") and d.get("currency") == "UF":
             d["price_clp"] = int(round(d["price"] * uf))
         elif d.get("price") and d.get("currency", "CLP") == "CLP":

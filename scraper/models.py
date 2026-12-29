@@ -63,6 +63,10 @@ class Listing:
     near_metro: Optional[str] = None     # nombre de la estación si se menciona
     publisher: Optional[str] = None      # corredora / particular
     project_units: Optional[int] = None  # edificios multifamily: unidades disponibles ("Desde $...")
+    # --- vacaciones ---
+    guests: Optional[int] = None         # hasta cuántas personas
+    price_period: Optional[str] = None   # "noche" | "semana" | "mes" (a qué corresponde el precio)
+    sea_view: Optional[bool] = None      # vista al mar o frente a la playa
     published_at: Optional[str] = None
     images: list[str] = field(default_factory=list)
     description: str = ""

@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="es-CL">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Bicicletas · Radar Queltehue</title>
+  <meta name="description" content="Bicicletas nuevas y usadas en la Región Metropolitana y la V Región: montaña, ruta, urbanas, eléctricas e infantiles, con marca, aro, talla y precio frente a bicicletas parecidas.">
+  <meta name="theme-color" content="#ffffff">
+  <meta property="og:title" content="Bicicletas · Radar Queltehue">
+  <meta property="og:description" content="Bicicletas de varios portales en un solo lugar, con filtros por tipo, aro, talla y marca.">
+  <link rel="icon" href="../favicon-32.png" type="image/png" sizes="32x32">
+  <link rel="apple-touch-icon" href="../apple-touch-icon.png">
+  <link rel="stylesheet" href="../style.css?v=dev">
+  <link rel="stylesheet" href="../autos/autos.css?v=dev">
+</head>
+<body data-view="list" class="autos bicis" data-seccion="bicicletas">
+<a class="skip" href="#results">Saltar a los resultados</a>
+
+<header class="topbar">
+  <a class="brand" href="../" aria-label="Radar Queltehue, todas las secciones">
+    <img class="logo" src="../logo-96.png" width="32" height="32" alt="">
+    <span class="brand-text"><b>Radar Queltehue</b><small>Bicicletas</small></span>
+  </a>
+  <nav class="sections" aria-label="Secciones">
+    <a href="../" class="home">Inicio</a>
+  </nav>
+  <form class="search" role="search" id="search-form">
+    <label for="f-q" class="sr-only">Buscar en los avisos</label>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+    <input id="f-q" type="search" placeholder="Trek aro 29, ruta carbono, eléctrica…" autocomplete="off" enterkeyhint="search">
+    <button type="submit" class="search-btn">Buscar</button>
+  </form>
+</header>
+
+<div class="layout">
+  <aside id="filters" class="filters" aria-label="Filtros">
+    <div class="filters-head">
+      <h2>Filtros</h2>
+      <button type="button" id="reset" class="link">Limpiar</button>
+      <button type="button" class="icon-btn close-filters" aria-label="Cerrar filtros">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+
+    <div class="filters-body">
+      <div class="unk-mode">
+        <div class="sub-label" id="unk-label">Avisos que no informan un dato filtrado</div>
+        <div class="seg" data-seg="f-unkmode" role="radiogroup" aria-labelledby="unk-label">
+          <button type="button" data-v="">Incluirlos</button><button type="button" data-v="0">Excluirlos</button>
+        </div>
+        <input id="f-unkmode" type="hidden">
+        <p class="hint">Vale para aro, talla, material, suspensión y estado: muchos avisos no los dicen. El tipo y la marca muestran solo lo que se pudo reconocer.</p>
+      </div>
+
+      <section class="f-group" aria-labelledby="g-budget">
+        <h3 id="g-budget">Presupuesto</h3>
+        <div class="pair">
+          <label><span>Desde</span><input id="f-pmin" type="text" inputmode="numeric" placeholder="$ 0"></label>
+          <label><span>Hasta</span><input id="f-pmax" type="text" inputmode="numeric" placeholder="Sin límite"></label>
+        </div>
+        <label class="check"><input id="f-below" type="checkbox">
+          <span>Solo bajo la mediana de bicicletas parecidas <small class="hint block">Mismo tipo, estado y, si se sabe, material. Solo cuando hay 8 avisos o más para comparar.</small></span></label>
+      </section>
+
+      <section class="f-group" aria-labelledby="g-type">
+        <h3 id="g-type">Tipo <span class="cov" data-cov="bike_type"></span></h3>
+        <div class="toggles" role="group" aria-label="Tipo de bicicleta" id="f-type">
+          <label><input type="checkbox" value="montaña"><span>Montaña</span></label>
+          <label><input type="checkbox" value="ruta"><span>Ruta</span></label>
+          <label><input type="checkbox" value="gravel"><span>Gravel</span></label>
+          <label><input type="checkbox" value="urbana"><span>Urbana o paseo</span></label>
+          <label><input type="checkbox" value="eléctrica"><span>Eléctrica</span></label>
+          <label><input type="checkbox" value="plegable"><span>Plegable</span></label>
+          <label><input type="checkbox" value="bmx"><span>BMX</span></label>
+          <label><input type="checkbox" value="infantil"><span>Infantil</span></label>
+          <label><input type="checkbox" value="__none"><span>Sin identificar</span></label>
+        </div>
+        <p class="hint">Se reconoce por el título y la descripción del aviso (por ejemplo "MTB", "ruta", "aro 16").</p>
+      </section>
+
+      <section class="f-group" aria-labelledby="g-brand">
+        <h3 id="g-brand">Marca <span class="cov" data-cov="brand"></span></h3>
+        <div id="brand-chips" class="chips"></div>
+        <input id="f-brand-q" class="input" type="search" placeholder="Buscar marca" autocomplete="off" aria-label="Buscar marca">
+        <div id="f-brand" class="checklist" role="group" aria-label="Marcas"></div>
+      </section>
+
+      <section class="f-group" aria-labelledby="g-fit">
+        <h3 id="g-fit">Medidas y estado</h3>
+        <div class="pair">
+          <label><span>Aro <span class="cov" data-cov="wheel"></span></span><select id="f-wheel"><option value="">Todos</option></select></label>
+          <label><span>Talla <span class="cov" data-cov="size"></span></span><select id="f-size"><option value="">Todas</option></select></label>
+        </div>
+        <div class="sub-label" id="cond-label">Estado <span class="cov" data-cov="condition"></span></div>
+        <div class="seg" data-seg="f-cond" role="radiogroup" aria-labelledby="cond-label">
+          <button type="button" data-v="">Todas</button><button type="button" data-v="nueva">Nueva</button><button type="button" data-v="usada">Usada</button>
+        </div>
+        <input id="f-cond" type="hidden">
+        <div class="sub-label" id="mat-label">Material del marco <span class="cov" data-cov="material"></span></div>
+        <div class="seg" data-seg="f-mat" role="radiogroup" aria-labelledby="mat-label">
+          <button type="button" data-v="">Todos</button><button type="button" data-v="aluminio">Aluminio</button><button type="button" data-v="carbono">Carbono</button><button type="button" data-v="acero">Acero</button>
+        </div>
+        <input id="f-mat" type="hidden">
+        <div class="sub-label" id="susp-label">Suspensión <span class="cov" data-cov="suspension"></span></div>
+        <div class="seg" data-seg="f-susp" role="radiogroup" aria-labelledby="susp-label">
+          <button type="button" data-v="">Todas</button><button type="button" data-v="rígida">Rígida</button><button type="button" data-v="delantera">Delantera</button><button type="button" data-v="doble">Doble</button>
+        </div>
+        <input id="f-susp" type="hidden">
+        <p class="hint">Talla: S y M calzan con la mayoría de los adultos de 1,60 a 1,80 m, pero depende de la marca. Revisa su tabla de tallas.</p>
+      </section>
+
+      <details class="f-group fold" id="g-place">
+        <summary><h3>Ubicación</h3> <span class="group-badge" data-group="g-place" hidden></span></summary>
+        <label><span>Región</span><select id="f-region"><option value="">Todas</option><option value="RM">Región Metropolitana</option><option value="V">V Región</option></select></label>
+        <label><span>Comuna</span><select id="f-city"><option value="">Todas</option></select></label>
+      </details>
+
+      <details class="f-group fold" id="g-more">
+        <summary><h3>Más opciones</h3> <span class="group-badge" data-group="g-more" hidden></span></summary>
+        <label class="check"><input id="f-new" type="checkbox"> Solo nuevos en la base esta semana</label>
+        <label class="check"><input id="f-dedup" type="checkbox" checked>
+          <span>Mostrar una sola vez los avisos que parecen la misma bicicleta</span></label>
+        <label><span>Portal</span><select id="f-source"><option value="">Todos</option></select></label>
+      </details>
+    </div>
+
+    <div class="filters-foot">
+      <button type="button" class="btn primary close-filters" id="apply-mobile">Ver resultados</button>
+    </div>
+  </aside>
+
+  <main class="results" id="results" tabindex="-1">
+    <div class="results-head">
+      <div class="results-title">
+        <h1 id="count" aria-live="polite">Cargando bicicletas…</h1>
+        <p id="meta" class="meta"></p>
+      </div>
+      <div class="results-tools">
+        <button type="button" id="open-filters" class="btn ghost filters-btn">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
+          Filtros <span id="filters-badge" class="badge" hidden></span>
+        </button>
+        <button type="button" id="open-searches" class="btn ghost" aria-haspopup="dialog">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/></svg>
+          Búsquedas <span id="searches-badge" class="badge" hidden></span>
+        </button>
+        <label class="sort"><span class="sr-only">Ordenar por</span>
+          <select id="sort">
+            <option value="price">Menor precio</option>
+            <option value="-price">Mayor precio</option>
+            <option value="deal">Más bajo frente a parecidas</option>
+            <option value="-year">Modelo más nuevo</option>
+            <option value="-first_seen">Publicadas recientemente</option>
+          </select>
+        </label>
+        <button type="button" id="open-guide" class="btn ghost">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h11"/></svg>
+          Antes de comprar
+        </button>
+      </div>
+    </div>
+    <div id="quick" class="quick-row" role="group" aria-label="Filtros rápidos"></div>
+    <p id="news" class="notice news" hidden></p>
+    <div class="active-row">
+      <div id="active-chips" class="active-chips"></div>
+    </div>
+    <p id="notice" class="notice" hidden></p>
+
+    <div class="stage">
+      <div class="list-pane">
+        <div id="list" class="grid" aria-busy="true"></div>
+        <button type="button" id="more" class="btn ghost more-btn" hidden>Mostrar más bicicletas</button>
+      </div>
+    </div>
+
+    <footer class="foot">
+      <p><b>Avisos recopilados semanalmente</b> desde <span id="foot-sources">Yapo</span>. <span id="foot-updated"></span></p>
+      <p>Solo bicicletas: los avisos de repuestos y accesorios (pedales, cascos, ruedas, rodillos, marcos sueltos) quedan fuera. Tipo, aro, talla y material se leen del texto del aviso y pueden faltar o estar mal escritos.</p>
+      <p>"No informado" significa que el aviso no entrega ese dato. La mediana compara con bicicletas parecidas reunidas aquí; no es una tasación.</p>
+      <p><a href="https://github.com/benjajul/arriendo-santiago" rel="noopener">Código en GitHub</a></p>
+    </footer>
+  </main>
+</div>
+
+<dialog id="guide-dialog" class="compare-dialog guide" aria-labelledby="guide-title">
+  <div class="dialog-head">
+    <h2 id="guide-title">Antes de comprar una bicicleta usada</h2>
+    <button type="button" class="icon-btn" id="guide-close" aria-label="Cerrar guía">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+    </button>
+  </div>
+  <div class="compare-body guide-body">
+    <p class="lead">Unos minutos de revisión evitan comprar una bicicleta robada o con daños que no se ven en las fotos.</p>
+    <ol class="steps">
+      <li><b>Número de serie</b><p>Está grabado bajo el eje del pedalier, debajo del marco. Pide verlo, anótalo y búscalo en los grupos y registros de bicicletas robadas antes de pagar. Si está limado o borrado, no compres.</p></li>
+      <li><b>Boleta o factura</b><p>Pregunta si la tiene. No es obligatoria en una venta entre particulares, pero ayuda a confirmar que es de quien la vende y a hacer valer la garantía de la marca.</p></li>
+      <li><b>Marco</b><p>Revisa fisuras, golpes y abolladuras, sobre todo en las uniones y cerca de la dirección. En carbono, una grieta fina puede ser grave: si dudas, pide revisarla en una tienda.</p></li>
+      <li><b>Frenos, cambios y transmisión</b><p>Prueba que frene parejo y que pase todos los cambios sin saltar. Una cadena, piñones o pastillas gastadas son un gasto extra que puedes descontar del precio.</p></li>
+      <li><b>Talla</b><p>Súbete y pruébala. La talla correcta depende de tu altura y del largo de tus piernas, y cada marca tiene su tabla.</p></li>
+      <li><b>Lugar y pago</b><p>Juntarse en un lugar público y de día. No transfieras un abono por una bicicleta que no has visto.</p></li>
+    </ol>
+  </div>
+</dialog>
+
+<!-- Búsquedas guardadas y recientes (se guardan solo en este navegador) -->
+<dialog id="searches-dialog" class="compare-dialog searches" aria-labelledby="searches-title">
+  <div class="dialog-head">
+    <h2 id="searches-title">Tus búsquedas</h2>
+    <button type="button" class="icon-btn" id="searches-close" aria-label="Cerrar búsquedas">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+    </button>
+  </div>
+  <div class="compare-body searches-body">
+    <form id="save-search" class="save-search">
+      <label for="search-name">Guardar la búsqueda actual</label>
+      <div class="row"><input id="search-name" type="text" maxlength="60" placeholder="Ej.: montaña aro 29 hasta $500.000">
+      <button type="submit" class="btn primary">Guardar</button></div>
+      <p class="hint">Cuando vuelvas, verás cuántos avisos nuevos calzan con cada búsqueda guardada. Se guardan solo en este navegador.</p>
+    </form>
+    <h3>Guardadas</h3>
+    <ul id="saved-list" class="search-list"></ul>
+    <h3>Recientes</h3>
+    <ul id="recent-list" class="search-list"></ul>
+  </div>
+</dialog>
+
+<nav class="bottom-nav" aria-label="Navegación"><button type="button" data-nav="list"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><span>Bicicletas</span></button><button type="button" data-nav="filters"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg><span>Filtros</span><i class="nb" data-badge="filters" hidden></i></button><button type="button" data-nav="favs"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg><span>Guardados</span><i class="nb" data-badge="favs" hidden></i></button><button type="button" data-nav="searches"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/></svg><span>Búsquedas</span><i class="nb" data-badge="searches" hidden></i></button><button type="button" data-nav="guide"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h11"/></svg><span>Antes de comprar</span></button></nav>
+
+<div class="scrim" hidden></div>
+
+<script src="../comun.js?v=dev" defer></script>
+<script src="app.js?v=dev" defer></script>
+</body>
+</html>

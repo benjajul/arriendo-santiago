@@ -19,3 +19,6 @@ aplicar_v_region.bat
 tarea_diagnostico.txt
 data/terrenos_ultima_corrida.json
 aplicar_terrenos.bat
+data/vacaciones_ultima_corrida.json
+data/bicicletas_ultima_corrida.json
+aplicar_vacaciones_bicicletas.bat

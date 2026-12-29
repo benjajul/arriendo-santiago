@@ -1,4 +1,4 @@
-name: Scraping semanal (arriendos, venta, arriendos V Región, terrenos y autos)
+name: Scraping semanal (arriendos, venta, arriendos V Región, terrenos, vacaciones y autos)
 
 on:
   schedule:
@@ -86,6 +86,12 @@ jobs:
         run: |
           python -m scraper.run --seccion terrenos --sources chilepropiedades --listing-minutes 60 --detail-minutes 10 --max-details 200
 
+      - name: Scraping de vacaciones
+        if: ${{ !inputs.sources && !inputs.snapshot }}
+        continue-on-error: true
+        run: |
+          python -m scraper.run --seccion vacaciones --sources chilepropiedades --detail-minutes 10 --max-details 120
+
       - name: Scraping de autos
         if: ${{ !inputs.sources || inputs.autos }}
         continue-on-error: true   # si un portal de autos falla, igual se publican los arriendos
@@ -144,8 +150,14 @@ jobs:
             if [ -f data/terrenos_ultima_corrida.json ]; then
               python -m scraper.combine /tmp/te_estado.json /tmp/te_meta.json --seccion terrenos
             fi
+            echo "[]" > /tmp/va_estado.json; echo "{}" > /tmp/va_meta.json
+            git show origin/main:data/vacaciones_estado.json > /tmp/va_estado.json 2>/dev/null || true
+            git show origin/main:docs/vacaciones/data/meta.json > /tmp/va_meta.json 2>/dev/null || true
+            if [ -f data/vacaciones_ultima_corrida.json ]; then
+              python -m scraper.combine /tmp/va_estado.json /tmp/va_meta.json --seccion vacaciones
+            fi
             git reset -q origin/main
-            git add docs/data docs/autos/data docs/venta/data docs/arriendos-v/data docs/terrenos/data data historico
+            git add docs/data docs/autos/data docs/venta/data docs/arriendos-v/data docs/terrenos/data docs/vacaciones/data docs/bicicletas/data data historico
             if git diff --cached --quiet; then echo "Sin cambios"; exit 0; fi
             git commit -q -m "datos: actualización $(date -u +%F)"
             if git push -q origin HEAD:main; then exit 0; fi

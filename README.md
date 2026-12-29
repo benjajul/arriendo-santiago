@@ -470,8 +470,8 @@ pasar a `"activa"` aparece en el inicio con su conteo y en el menú de todas las
 | 2 ✅ | Venta de viviendas | casas y departamentos, RM y V Región; precio en UF y pesos, UF/m² | Portal Inmobiliario (`/venta/`), Yapo, Chilepropiedades |
 | 3 ✅ | Arriendos V Región | piezas, departamentos y casas: Valparaíso, Viña, Concón, Quilpué, Villa Alemana | mismos portales, región de Valparaíso |
 | 4 ✅ | Terrenos | sitios, parcelas y lotes, RM y V Región; precio por m² y por hectárea | Portal Inmobiliario (`/venta/terreno/`), Yapo, Chilepropiedades |
-| 5 | Vacaciones | cabañas, casas y departamentos por temporada, litoral central (Concón a Pichilemu) | avisos de "arriendo de temporada" de los mismos portales |
-| 6 | Bicicletas | nuevas y usadas (ruta, montaña, urbanas, eléctricas), RM y V Región; marca, aro, talla, material, cambios | Yapo (bicicletas), Mercado Libre, tiendas con catálogo propio que lo permitan |
+| 5 ✅ | Vacaciones | cabañas, casas y departamentos por temporada, litoral central (Concón a Pichilemu) | avisos de "arriendo de temporada" de los mismos portales |
+| 6 ✅ | Bicicletas | nuevas y usadas (ruta, montaña, urbanas, eléctricas), RM y V Región; marca, aro, talla, material, cambios | Yapo (bicicletas), Mercado Libre, tiendas con catálogo propio que lo permitan |
 
 Airbnb y Booking quedan fuera: sus términos prohíben leer los avisos con programas.
 Cada sección nueva reutiliza el motor de arriendos (`scraper/sources/`), la misma
@@ -535,6 +535,34 @@ compara precio por m².
 - **Precios válidos:** UF 100 a UF 2.000.000 (o $2 millones a $80.000 millones); lo de afuera es un error del aviso.
 - Portal Inmobiliario queda para más adelante, para no sumarle carga mientras se turna entre venta y arriendos V Región.
 - **Correr:** `python -m scraper.run --seccion terrenos` (o `--sources yapo --max-pages 2` para probar).
+
+## 9c. Vacaciones (`/vacaciones/`, desde el 29-dic-2026)
+
+Casas, departamentos y cabañas por noche o por temporada en el litoral central, de Papudo a Pichilemu y Bucalemu
+(`scraper/sources/vacaciones.py`; página `docs/vacaciones/index.html` con `window.SECCION = { vacaciones: true, … }`).
+
+- **Yapo** (desde tu computador): `/bienes-raices-alquiler-vacaciones/<valparaiso|ohiggins>` y `...-casas-de-playa/<region>`.
+- **Chilepropiedades** (GitHub): `/propiedades/arriendo-diario/<departamento|casa>/v-region-de-valparaiso/<n>`; en la VI Región no publica arriendo diario.
+- Solo comunas de la costa (`LITORAL`): Lago Rapel, Olmué y el interior quedan fuera. Se sumaron las comunas costeras de la
+  VI Región (Navidad, Litueche, La Estrella, Pichilemu, Paredones) y alias como Maitencillo, Tunquén, Matanzas o Punta de Lobos.
+- Del texto del aviso se leen la **capacidad** ("10 personas"), a qué corresponde el **precio** (noche, semana o mes) y la **vista al mar**.
+  La mediana de "más bajo para su comuna" compara solo avisos con el mismo tipo de precio.
+- Airbnb y Booking quedan fuera: sus términos prohíben leer los avisos con programas.
+- **Correr:** `python -m scraper.run --seccion vacaciones`.
+
+## 9d. Bicicletas (`/bicicletas/`, desde el 29-dic-2026)
+
+Bicicletas nuevas y usadas en la RM y la V Región, con su propio lector (`scraper/bicicletas/`) y su propia página
+(`docs/bicicletas/`, con el estilo de autos).
+
+- **Yapo** (desde tu computador): `/anuncios-clasificados-deportes-y-ocio-bicicletas/<region-metropolitana|valparaiso>` (unas 16.000).
+  Solo se leen los listados, sin fichas; cada semana empieza por otra región y tiene 70 minutos.
+- `leer.py` reconoce **tipo** (montaña, ruta, gravel, urbana, eléctrica, plegable, BMX, infantil), **marca**, **aro**, **talla**,
+  **material**, **suspensión** y año del modelo en el título y la descripción, y deja fuera **repuestos y accesorios**
+  (pedales, cascos, ruedas, rodillos, marcos sueltos…).
+- **Mediana de parecidas:** mismo tipo, estado y material (o solo tipo y estado), con 8 avisos o más.
+- Mercado Libre queda fuera: su robots.txt no lo permite.
+- **Correr:** `python -m scraper.bicicletas.run` (o `--max-pages 2` para probar).
 
 ## 10. Tarea semanal en Windows
 

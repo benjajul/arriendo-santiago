@@ -103,6 +103,26 @@ DATASETS = {
         "obs": ["fecha", "key", "source", "comuna", "property_type", "area_total_m2", "price", "currency",
                 "price_clp"],
     },
+    "vacaciones": {
+        "state": ROOT / "data" / "vacaciones_estado.json",
+        "meta": ROOT / "docs" / "vacaciones" / "data" / "meta.json",
+        "avisos": [
+            "key", "source", "url", "title", "property_type", "region", "comuna", "address", "lat", "lon",
+            "bedrooms", "bathrooms", "guests", "area_useful_m2", "price_period", "sea_view", "pool", "bbq",
+            "parking", "pets_allowed", "direct_owner", "publisher", "fingerprint", "first_seen", "last_seen",
+        ],
+        "obs": ["fecha", "key", "source", "comuna", "property_type", "bedrooms", "guests", "price_period",
+                "price", "currency", "price_clp"],
+    },
+    "bicicletas": {
+        "state": ROOT / "data" / "bicicletas_estado.json",
+        "meta": ROOT / "docs" / "bicicletas" / "data" / "meta.json",
+        "avisos": [
+            "key", "source", "url", "title", "region", "city", "condition", "bike_type", "brand", "wheel", "size",
+            "material", "suspension", "electric", "year", "fingerprint", "first_seen", "last_seen",
+        ],
+        "obs": ["fecha", "key", "source", "bike_type", "condition", "brand", "price", "currency", "price_clp"],
+    },
     "autos": {
         "state": ROOT / "data" / "autos_estado.json",
         "meta": ROOT / "docs" / "autos" / "data" / "meta.json",
@@ -138,6 +158,12 @@ NUCLEO = {
     "terrenos": {"region": lambda a: {"RM": "Metropolitana", "V": "Valparaíso"}.get(a.get("region", ""), ""),
                  "comuna": "comuna", "tipo": "property_type", "superficie_m2": "area_total_m2",
                  "segmento": "property_type"},
+    "vacaciones": {"region": lambda a: {"V": "Valparaíso", "VI": "O'Higgins"}.get(a.get("region", ""), ""),
+                   "comuna": "comuna", "tipo": "property_type", "superficie_m2": "area_useful_m2",
+                   "segmento": lambda a: " ".join(x for x in (a.get("property_type", ""), a.get("price_period", "")) if x)},
+    "bicicletas": {"region": lambda a: {"RM": "Metropolitana", "V": "Valparaíso"}.get(a.get("region", ""), ""),
+                   "comuna": "city", "tipo": "bike_type", "superficie_m2": None,
+                   "segmento": lambda a: " ".join(x for x in (a.get("bike_type", ""), a.get("condition", "")) if x)},
     "autos": {"region": "region", "comuna": "city", "tipo": "body", "superficie_m2": None,
               "segmento": lambda a: " ".join(x for x in (a.get("brand", ""), a.get("model", "")) if x)},
 }

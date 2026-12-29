@@ -7,6 +7,8 @@ REM   - autos: Yapo, Mercado Libre, Chileautos y automotoras
 REM   - venta de viviendas: Portal Inmobiliario y Yapo
 REM   - arriendos V Region: Portal Inmobiliario y Yapo
 REM   - terrenos: Yapo (Chilepropiedades lo lee GitHub)
+REM   - vacaciones: Yapo (Chilepropiedades lo lee GitHub)
+REM   - bicicletas: Yapo
 REM   Portal Inmobiliario se turna: semanas impares venta, semanas pares arriendos V Region.
 REM  y los publica en la pagina.
 REM
@@ -77,6 +79,16 @@ echo Leyendo terrenos y parcelas (Yapo). Tarda alrededor de 1 hora.
 if errorlevel 1 echo Aviso: hubo un problema con los terrenos; se publica lo demas igual.
 
 echo.
+echo Leyendo arriendos de vacaciones del litoral central (Yapo). Tarda unos 20 minutos.
+"%VPY%" -m scraper.run --seccion vacaciones --sources yapo --detail-minutes 15
+if errorlevel 1 echo Aviso: hubo un problema con vacaciones; se publica lo demas igual.
+
+echo.
+echo Leyendo bicicletas (Yapo). Tarda alrededor de 1 hora.
+"%VPY%" -m scraper.bicicletas.run --listing-minutes 70
+if errorlevel 1 echo Aviso: hubo un problema con las bicicletas; se publica lo demas igual.
+
+echo.
 echo Juntando con los datos que ya estan en GitHub...
 set /a INTENTO=0
 :subir
@@ -109,8 +121,18 @@ echo {}> "%TMPD%\te_meta.json"
 git show origin/main:data/terrenos_estado.json > "%TMPD%\te_estado.json" 2>nul
 git show origin/main:docs/terrenos/data/meta.json > "%TMPD%\te_meta.json" 2>nul
 if exist "data\terrenos_ultima_corrida.json" "%VPY%" -m scraper.combine "%TMPD%\te_estado.json" "%TMPD%\te_meta.json" --seccion terrenos
+echo []> "%TMPD%\va_estado.json"
+echo {}> "%TMPD%\va_meta.json"
+git show origin/main:data/vacaciones_estado.json > "%TMPD%\va_estado.json" 2>nul
+git show origin/main:docs/vacaciones/data/meta.json > "%TMPD%\va_meta.json" 2>nul
+if exist "data\vacaciones_ultima_corrida.json" "%VPY%" -m scraper.combine "%TMPD%\va_estado.json" "%TMPD%\va_meta.json" --seccion vacaciones
+echo []> "%TMPD%\bi_estado.json"
+echo {}> "%TMPD%\bi_meta.json"
+git show origin/main:data/bicicletas_estado.json > "%TMPD%\bi_estado.json" 2>nul
+git show origin/main:docs/bicicletas/data/meta.json > "%TMPD%\bi_meta.json" 2>nul
+if exist "data\bicicletas_ultima_corrida.json" "%VPY%" -m scraper.bicicletas.run combine "%TMPD%\bi_estado.json" "%TMPD%\bi_meta.json"
 git reset -q origin/main
-git add docs/data docs/autos/data docs/venta/data docs/arriendos-v/data docs/terrenos/data data historico
+git add docs/data docs/autos/data docs/venta/data docs/arriendos-v/data docs/terrenos/data docs/vacaciones/data docs/bicicletas/data data historico
 git diff --cached --quiet
 if not errorlevel 1 (
   echo Sin cambios en los avisos.

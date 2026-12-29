@@ -34,10 +34,13 @@ COMUNAS_V = [
     "Panquehue", "Putaendo", "Santa María", "La Ligua", "Cabildo", "Papudo", "Zapallar", "Petorca",
     "Isla de Pascua",
 ]
-REGION_DE_COMUNA = {**{c: "RM" for c in COMUNAS_RM}, **{c: "V" for c in COMUNAS_V}}
+# VI Región: solo la costa (vacaciones en el litoral central llega hasta Pichilemu y Bucalemu)
+COMUNAS_VI = ["Navidad", "Litueche", "La Estrella", "Pichilemu", "Paredones"]
+REGION_DE_COMUNA = {**{c: "RM" for c in COMUNAS_RM}, **{c: "V" for c in COMUNAS_V}, **{c: "VI" for c in COMUNAS_VI}}
 REGIONES = {"RM"}   # regiones que reconoce comuna_from_text (run.py la amplía según la sección)
 _COMUNA_NORM = {norm(c): c for c in COMUNAS_RM}
 _COMUNA_NORM_V = {norm(c): c for c in COMUNAS_V}
+_COMUNA_NORM_VI = {norm(c): c for c in COMUNAS_VI}
 _ALIAS = {
     "stgo": "Santiago", "santiago centro": "Santiago", "stgo centro": "Santiago",
     "nunoa": "Ñuñoa", "penalolen": "Peñalolén", "pac": "Pedro Aguirre Cerda",
@@ -48,6 +51,12 @@ _ALIAS_V = {
     "vina": "Viña del Mar", "renaca": "Viña del Mar", "con con": "Concón", "calera": "La Calera",
     "llayllay": "Llay-Llay", "llay llay": "Llay-Llay", "pascua": "Isla de Pascua", "rapa nui": "Isla de Pascua",
     "maitencillo": "Puchuncaví", "las cruces": "El Tabo", "isla negra": "El Quisco", "rocas de santo domingo": "Santo Domingo",
+    "quintay": "Casablanca", "tunquen": "Casablanca", "cachagua": "Zapallar", "horcon": "Puchuncaví",
+    "ritoque": "Quintero", "mirasol": "Algarrobo", "punta de tralca": "El Quisco", "llolleo": "San Antonio",
+}
+_ALIAS_VI = {
+    "matanzas": "Navidad", "pupuya": "Navidad", "la boca": "Navidad", "puertecillo": "Litueche",
+    "topocalma": "Litueche", "punta de lobos": "Pichilemu", "cahuil": "Pichilemu", "bucalemu": "Paredones",
 }
 
 
@@ -58,6 +67,9 @@ def comuna_from_text(text: str) -> Optional[str]:
     if "V" in REGIONES:
         names.update({k.replace("-", " "): v for k, v in _COMUNA_NORM_V.items()})
         alias.update(_ALIAS_V)
+    if "VI" in REGIONES:
+        names.update(_COMUNA_NORM_VI)
+        alias.update(_ALIAS_VI)
     if "RM" not in REGIONES:
         names = {k: v for k, v in names.items() if REGION_DE_COMUNA[v] != "RM"}
     for a, c in alias.items():
